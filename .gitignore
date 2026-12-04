@@ -1,2 +1,14 @@
 .worktrees
 .harness/
+
+.claude/settings.local.json
+node_modules/
+.DS_Store
+Thumbs.db
+*.log
+coverage/
+
+# local agent tooling (not part of the project)
+.agents/
+.claude/skills/
+skills-lock.json

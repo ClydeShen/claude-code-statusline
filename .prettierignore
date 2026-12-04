@@ -1,0 +1,10 @@
+docs/assets/
+tools/render-assets/fonts/
+package-lock.json
+node_modules/
+.agents/
+.claude/
+.harness/
+.worktrees/
+skills-lock.json
+install.ps1

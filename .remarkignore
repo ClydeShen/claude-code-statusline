@@ -1,0 +1,5 @@
+.agents/
+.claude/
+.harness/
+.worktrees/
+node_modules/

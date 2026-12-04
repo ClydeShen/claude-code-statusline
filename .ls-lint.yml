@@ -1,0 +1,23 @@
+ls:
+  .dir: kebab-case | SCREAMING_SNAKE_CASE | regex:.[a-z-]+
+  .js: kebab-case
+  .ts: kebab-case
+  .tsx: kebab-case
+  .test.js: kebab-case
+  .test.ts: kebab-case
+  .test.tsx: kebab-case
+  .d.ts: kebab-case
+  .json: kebab-case
+  .md: kebab-case | SCREAMING_SNAKE_CASE
+  .yml: kebab-case
+  .sh: kebab-case
+  .ps1: kebab-case
+
+ignore:
+  - node_modules
+  - .git
+  - .agents
+  - .claude
+  - .harness
+  - .worktrees
+  - tools/render-assets/fonts
