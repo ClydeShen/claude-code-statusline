@@ -20,7 +20,7 @@ const PANE = {
 } as const;
 
 const CFG = '/cfg/statusline-config.json';
-const norm = (p: string) => p.replace(/\\/g, '/').replace(/^[A-Za-z]:/, '');
+const norm = (p: string) => p.replace(/\\/g, '/').replace(/^(?:.*\/)?[A-Za-z]:(?=\/)/, '');
 
 const MANIFEST = { files: ['statusline.js', 'context-monitor.js', 'lib/render.js'], node: 22 };
 let shippedManifest: unknown = MANIFEST;
