@@ -12,10 +12,9 @@ A zero-dependency Node status line for Claude Code, shipped with a plugin
 
 ## Before every push
 
-Run `npm run check`. It runs the same checks as CI (no CJK, names, prose, links, format, lint, tests,
-plugin validation), and the pre-push hook runs it too. Never bypass it with `--no-verify`.
+Run `npm run check`. It runs the same checks as CI, and the pre-push hook runs it too. Never bypass it with `--no-verify`.
 Run `npm run format` to fix formatting. Install with `npm install` to enable the hook.
 
-Everything committed is English only. Code has no comments; lint rules are `off` or `error`.
-
-Rules and conventions: see [CONTRIBUTING.md](CONTRIBUTING.md).
+Every rule a check enforces, and why, is in [docs/RULES.md](docs/RULES.md), the single source:
+do not restate those rules elsewhere, and do not remove or relax one without the maintainer's approval.
+Review-only rules: [CONTRIBUTING.md](CONTRIBUTING.md).

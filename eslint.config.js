@@ -28,7 +28,7 @@ const noComments = {
           if (comment.type === 'Shebang') continue;
           context.report({
             loc: comment.loc,
-            message: 'Comments are not allowed. See CONTRIBUTING.md, Code rules.',
+            message: 'Comments are not allowed. See docs/RULES.md.',
           });
         }
       },

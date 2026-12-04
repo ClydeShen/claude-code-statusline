@@ -17,20 +17,10 @@ npm run check          # every check CI runs; run before every push
 npm run format         # fix formatting
 ```
 
-`npm run check` runs no-CJK, shell comments, names, prose, links, format, lint (which also parses every JSON file), tests and plugin validation.
-CI and the pre-push hook only call these npm scripts; the `commit-msg` hook checks the commit message. Never push with `--no-verify`.
-The plugin checks need the `claude` CLI on your PATH.
-
-Dev tools (all pinned in `package.json`):
-
-- **Prettier**: formatting.
-- **ESLint** with `@eslint/js`, `typescript-eslint`, `globals`: code rules.
-- **`eslint-plugin-import-x`**: runtime dependency and layer boundaries.
-- **`@eslint/json`**: every JSON file parses and has no duplicate keys.
-- **ls-lint**: kebab-case file and folder names.
-- **remark** with `remark-validate-links`: local markdown links and headings resolve.
-- **commitlint** with `@commitlint/config-conventional`: conventional commit messages.
-- **TypeScript**: type information for `typescript-eslint`.
+`npm run check` runs every check, the same one CI and the pre-push hook run; the
+`commit-msg` hook checks the commit message. Never push with `--no-verify`.
+The plugin checks need the `claude` CLI on your PATH. Each check, the tool behind it
+and the reason it exists are listed once in [docs/RULES.md](docs/RULES.md).
 
 Run manual checks against a throwaway config dir and without ambient settings,
 so your real `~/.claude` and shell env do not leak into results:
@@ -46,54 +36,19 @@ echo '{"model":{"display_name":"Opus"}}' | node plugins/statusline-config/runtim
 
 ## Making changes
 
-Every rule below is enforced by the named check, except the two marked "review".
+What a program checks is in [docs/RULES.md](docs/RULES.md). These rules are checked in review:
 
-- **Design first** (review). For any visual or behaviour change, edit
+- **Design first.** For any visual or behaviour change, edit
   [docs/DESIGN.md](docs/DESIGN.md) first, then the code and tests to match.
-- **Cross-platform.** DESIGN.md section 7. No shell in child processes:
-  `no-restricted-syntax` (no `exec`, no `shell: true`). Platform differences: the OS matrix in CI.
-- **Glyphs.** `symbol` style uses only glyphs from [docs/GLYPHS.md](docs/GLYPHS.md), and the
-  `text` style is 7-bit ASCII: `test/repo/glyph-audit.test.js`.
-- **No runtime dependencies, no build step:** `import-x/no-extraneous-dependencies`
-  in the runtime and `test/repo/package-contract.test.js`.
-- **Line endings** are set by `.gitattributes` and Prettier; do not override them.
-- **Names.** A folder is a role; file and folder names are kebab-case:
-  `npm run check:names` (ls-lint).
-- **Docs.** Links resolve: `npm run check:links` (remark-validate-links). Plain punctuation, no em dashes, straight
-  quotes: `npm run check:prose`.
-- **Commits** are conventional (`feat:`, `fix:`, `docs:`, `test:`, `refactor:`, `style:`,
-  `chore:`): commitlint in the `commit-msg` hook.
-- **Changelog** (review). Update [CHANGELOG.md](CHANGELOG.md) under `Unreleased` for
-  user-visible changes.
-
-## Code rules
-
 - **Trust contract.** Untrusted input (stdin JSON, config files, environment,
   child-process output) is validated once, at the boundary, and normalized to a
   known shape. Code behind the boundary trusts that shape and does not
   re-check it. The boundary never throws: bad input falls back to defaults.
-- **No comments.** Code has no comments; shebang lines are not comments.
-  `local/no-comments` and `npm run check:shell-comments` enforce it, and
-  `eslint-disable` directives are not allowed (`noInlineConfig`). Put the explanation in
-  [docs/DESIGN.md](docs/DESIGN.md) (design and contracts), a test name (test
-  intent), a well-named function or constant, or a lint rule or test for anything
-  that must not regress.
-- **Lint severities.** Every ESLint rule is `off` or `error`, never `warn`:
-  `npm run check:lint`. `no-control-regex` is off because the status line emits
-  ANSI escape sequences.
-- **Code style** is the Prettier config, applied by `npm run format`:
-  `npm run check:format`.
-- **Dependency boundaries** inside the runtime (`lib/` never requires the entry points; modules
-  require neither `render.js` nor each other): `import-x/no-restricted-paths`.
-- **JSON.parse** appears only in the boundary files listed in `eslint.config.js`: `no-restricted-syntax`.
-- **Plugin.** The mod has no Node: `no-restricted-globals`. `$` is passed only to top-level
-  `function` declarations: `npm run check:plugin`. An atom is declared in the file that reads it: also `npm run check:plugin`.
-
-## Language
-
-All repository content is **English only**: code, comments, docs, commit
-messages, issue and PR templates, and any text inside images. CI rejects CJK
-text with `npm run no-cjk`.
+- **A new rule is a check.** If a review comment would repeat, turn it into a
+  lint rule or a test (reuse an existing lint rule before writing one) and add it to
+  [docs/RULES.md](docs/RULES.md).
+- **Changelog.** Update [CHANGELOG.md](CHANGELOG.md) under `Unreleased` for
+  user-visible changes.
 
 ## Writing style
 
@@ -106,7 +61,7 @@ them.
 | `README.md`    | Explain and instruct: install, what each module tells you, configure, FAQ | Accurate, rounded; links to `docs/` for exact values |
 | Gallery images | Make one idea click per image                                             | Concept only: no thresholds, flags or file names     |
 
-Plain, direct prose (`npm run check:prose`); no emoji outside the product's own emoji style.
+Plain, direct prose; no emoji outside the product's own emoji style.
 
 ## Images
 

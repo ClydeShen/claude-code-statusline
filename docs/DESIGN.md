@@ -376,7 +376,7 @@ VS Code), Linux and WSL (any VT-compatible terminal). Node 22 or newer.
 
 - Paths only through `path.join`, `os.homedir()`, `os.tmpdir()`; never a
   hard-coded `/` or `\`, never `~` inside the script.
-- Child processes: `execFileSync` with argument arrays (no shell),
+- Child processes: `execFileSync` with argument arrays,
   `windowsHide: true` (no console flash on Windows), `timeout: 1000` ms, stderr
   ignored; a missing `git` hides the branch module silently.
 - Output: one line, no trailing newline, UTF-8. Never throw; any error renders
@@ -388,8 +388,8 @@ VS Code), Linux and WSL (any VT-compatible terminal). Node 22 or newer.
 **Layout.** The plugin is the single distributable unit. The runtime lives in
 `plugins/statusline-config/runtime/`, so a plugin install carries everything.
 `manifest.json` is `{"node": 22, "files": [...]}`: the minimum Node major and
-every runtime file, relative to `runtime/`, sorted. Code has no comments; this
-table is where each file's contract lives.
+every runtime file, relative to `runtime/`, sorted. This table is where each
+file's contract lives.
 
 | File                        | Job                                                               | Accepts                                                  | Guarantees                                                                                                                                                                                                                                                                        |
 | --------------------------- | ----------------------------------------------------------------- | -------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
