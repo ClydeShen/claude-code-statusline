@@ -1,0 +1,17 @@
+{
+  "name": "claude-code-statusline",
+  "owner": {
+    "name": "Clyde Shen",
+    "url": "https://github.com/ClydeShen"
+  },
+  "plugins": [
+    {
+      "name": "statusline-config",
+      "source": "./plugins/statusline-config",
+      "description": "/statusline-config: configure and install the Claude Code status line"
+    }
+  ],
+  "metadata": {
+    "description": "Status line configurator plugin for Claude Code"
+  }
+}

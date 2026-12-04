@@ -1,0 +1,14 @@
+{
+  "name": "statusline-config",
+  "version": "1.0.0",
+  "description": "Adds /statusline-config: a keyboard configurator for the status line modules, plus a one-key installer for the status line itself.",
+  "author": {
+    "name": "Clyde Shen",
+    "url": "https://github.com/ClydeShen"
+  },
+  "homepage": "https://github.com/ClydeShen/claude-code-statusline",
+  "repository": "https://github.com/ClydeShen/claude-code-statusline",
+  "license": "MIT",
+  "keywords": ["statusline", "status-line", "configurator", "claude-code"],
+  "types": "./types/index.d.ts"
+}
