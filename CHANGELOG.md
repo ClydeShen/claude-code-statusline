@@ -1,0 +1,69 @@
+# Changelog
+
+All notable changes to this project are documented here. The format follows
+[Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/), and the project
+aims to follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html) once
+versions are tagged.
+
+## [Unreleased]
+
+### Added
+
+- Config-driven modules: `~/.claude/statusline-config.json` (config file v2)
+  sets order, enablement, mode and style per module; read on every render.
+  v1 files are migrated automatically.
+- `/statusline-config` plugin (`plugins/statusline-config`) with a Claude Code
+  marketplace entry, for editing the config with a live preview.
+- Cache hit rate for the latest turn and the whole session, using
+  `prompt_cache` when Claude Code provides it, with a transcript-scan fallback
+  (`cache-stats.js`).
+- Plan quota module from `rate_limits` (5-hour, optionally 7-day, with reset
+  countdown).
+- `used` / `left` basis for context and quota; bar charsets (`block`, `shade`,
+  `dot`, `parallelogram`, `braille`, `ascii`, `equals`); separator choices.
+- `NO_COLOR` support; severity is also shown by markers (`!`, `!!`).
+- Design tokens (colors and glyphs), [docs/DESIGN.md](docs/DESIGN.md) and the
+  glyph audit [docs/GLYPHS.md](docs/GLYPHS.md).
+- `npm run check`, the one command CI and the pre-push hook both run (JSON,
+  no CJK, Prettier, ESLint with `off`/`error` rules only, tests, strict plugin
+  validation).
+- Test suites (`node --test`), GitHub Actions CI on Linux, macOS and Windows,
+  `.gitattributes`, and community files (license, contributing, code of
+  conduct, security policy).
+
+### Changed
+
+- The old context-remaining segment is replaced by Plan quota; context is shown
+  as a used-share bar relative to the auto-compact point.
+- Installers (`install.sh`, `install.ps1`) are re-runnable and double as the
+  update path. They copy every file listed in `runtime/manifest.json` and
+  remove files an older layout left behind.
+- **Node.js 22 or newer is required** (was 18). Node 18 and 20 are end of
+  life. The minimum lives in `runtime/manifest.json`, and the installers
+  refuse an older Node before changing anything.
+- Code layout: the status line runtime lives in
+  `plugins/statusline-config/runtime/` (entries plus `lib/` and
+  `lib/modules/`), tests in `test/` and `plugins/statusline-config/test/`.
+- Symbol style uses single-width glyphs that ship in default terminal fonts.
+
+### Removed
+
+- The GSD workflow segment and the emoji on the account segment.
+- The `line` bar charset (old configs fall back to `block`).
+
+### Fixed
+
+- Cross-platform issues: git is invoked without a shell and hidden on Windows,
+  absolute quoted paths in the Windows installer, LF scripts for WSL.
+
+## Earlier
+
+History before the config-driven rewrite, from `git log` (no tagged releases):
+
+- Initial status bar configuration, font setup, and cross-platform setup scripts.
+- Node.js statusline with accurate context calculation, plus a PostToolUse
+  context-monitor hook and a Node-based installer.
+- Clickable repository link on the directory name, reasoning-effort display,
+  and display toggles.
+- Opt-in account segment from claude-swap.
+- Model segment opt-out; lean README and a fixed Windows installer.

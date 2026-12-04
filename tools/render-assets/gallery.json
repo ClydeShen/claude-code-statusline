@@ -1,0 +1,88 @@
+{
+  "brand": {
+    "wordmark": "statusbar",
+    "tagline": "Cache, quota and context, always in view"
+  },
+  "images": [
+    {
+      "id": "01-overview",
+      "title": "The whole session, one line",
+      "alternates": ["Everything you watch, in one row", "One row, nothing to open"],
+      "caption": "Model, folder, context, cache and quota, without leaving the prompt.",
+      "callouts": ["Context fill", "Cache reuse", "Plan quota"],
+      "alt": "A terminal with one status line showing the model, folder, branch, a context bar, cache hit rates and plan quota."
+    },
+    {
+      "id": "02-cache",
+      "title": "Is the cache paying off?",
+      "alternates": ["Catch a cold cache early", "Reuse you can actually see"],
+      "caption": "Input tokens served from cache, not reprocessed, per turn and overall.",
+      "callouts": ["This turn", "Whole session", "Low reuse warning"],
+      "alt": "Status line cache readings of 98% for the latest turn and 95% for the session, next to a low-reuse example with a warning mark."
+    },
+    {
+      "id": "03-quota",
+      "title": "See the limit before it lands",
+      "alternates": ["No more surprise cutoffs", "Know when your window resets"],
+      "caption": "Your rolling five-hour window: spent so far, time until reset.",
+      "callouts": ["Used so far", "Time to reset", "Weekly total"],
+      "alt": "Three status lines showing plan quota as a percentage used, with a countdown to reset and a weekly figure."
+    },
+    {
+      "id": "04-context",
+      "title": "Watch the window fill",
+      "alternates": ["Compaction, before it happens", "How full is the context?"],
+      "caption": "The bar warns you before auto-compact kicks in.",
+      "callouts": ["Plenty of room", "Getting full", "Compact imminent"],
+      "alt": "Three context bars at rising fill levels, changing from green to orange to red and gaining warning marks."
+    },
+    {
+      "id": "05-styles",
+      "title": "Three looks, same data",
+      "alternates": ["Dress it your way", "Symbols, emoji or text"],
+      "caption": "Symbols, emoji or plain text, whichever your terminal font handles.",
+      "callouts": ["Symbol", "Emoji", "Text"],
+      "alt": "The same status line drawn three times, once with symbols, once with emoji and once in plain ASCII text."
+    },
+    {
+      "id": "06-bars",
+      "title": "Pick a bar you like",
+      "alternates": ["Choose how full looks", "Your bar, your characters"],
+      "caption": "Blocks, dots, braille or plain ASCII: same reading, different texture.",
+      "callouts": ["Solid blocks", "Smooth braille", "Plain ASCII"],
+      "alt": "A column of progress bars at the same fill level, each drawn with a different character set."
+    },
+    {
+      "id": "07-configure",
+      "title": "Tune it from the keyboard",
+      "alternates": ["No JSON, just keys", "Rearrange it in seconds"],
+      "caption": "A keyboard panel for switching, ordering and restyling, with live preview.",
+      "callouts": ["Toggle", "Reorder", "Switch mode"],
+      "alt": "A terminal panel listing status line modules with checkboxes, and a live preview of the line above the list."
+    },
+    {
+      "id": "08-details",
+      "title": "Adjust one module at a time",
+      "alternates": ["Fine print, one module deep", "Down to a single segment"],
+      "caption": "Drill into a module; the next refresh shows the change.",
+      "callouts": ["Used or left", "Bar look", "Display mode"],
+      "alt": "A detail screen for the plan quota module with options for the number basis, bar look and display mode."
+    },
+    {
+      "id": "09-install",
+      "title": "One paste and you're running",
+      "alternates": ["Paste, restart, done", "Installed before your coffee cools"],
+      "caption": "Windows, macOS, Linux or WSL: one command each, then restart.",
+      "callouts": ["Unix shells", "PowerShell", "First line renders"],
+      "alt": "Two terminal panes, one running a bash install command and one a PowerShell command, each ending with a rendered status line."
+    },
+    {
+      "id": "hero",
+      "alt": "A terminal showing a single colored status line with model, folder, branch, context bar, cache hit rate and plan quota."
+    },
+    {
+      "id": "social-preview",
+      "alt": "The statusbar wordmark and tagline above a sample Claude Code status line on a dark background."
+    }
+  ]
+}
