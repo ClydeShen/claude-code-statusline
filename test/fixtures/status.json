@@ -1,0 +1,19 @@
+{
+  "model": { "display_name": "Opus" },
+  "effort": { "level": "high" },
+  "session_id": "test-statusline-session",
+  "context_window": {
+    "remaining_percentage": 62,
+    "total_tokens": 1000000,
+    "current_usage": {
+      "input_tokens": 10,
+      "cache_creation_input_tokens": 10,
+      "cache_read_input_tokens": 80
+    }
+  },
+  "prompt_cache": { "hit_ratio": 0.95 },
+  "rate_limits": {
+    "five_hour": { "used_percentage": 38, "resets_at": 1800004320 },
+    "seven_day": { "used_percentage": 12, "resets_at": 1800086400 }
+  }
+}

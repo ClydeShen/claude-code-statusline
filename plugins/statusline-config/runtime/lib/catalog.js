@@ -1,0 +1,87 @@
+'use strict';
+
+const { STYLES } = require('./theme.js');
+const { BARS } = require('./bars.js');
+
+const BASES = ['used', 'left'];
+
+const MODULE_META = [
+  {
+    id: 'model',
+    label: 'Model',
+    description: 'Active model, with reasoning effort when the model reports one.',
+    modes: ['full', 'name'],
+    styles: [],
+    bases: [],
+    bars: [],
+    fields: ['mode'],
+  },
+  {
+    id: 'dir',
+    label: 'Directory',
+    description: 'Current folder. Links to the git remote in terminals that support links.',
+    modes: ['name'],
+    styles: STYLES,
+    bases: [],
+    bars: [],
+    fields: ['style'],
+  },
+  {
+    id: 'branch',
+    label: 'Git branch',
+    description: 'Checked-out branch, or the short commit when detached. Hidden outside git.',
+    modes: ['name'],
+    styles: STYLES,
+    bases: [],
+    bars: [],
+    fields: ['style'],
+  },
+  {
+    id: 'context',
+    label: 'Context',
+    description:
+      'How much of the context window is used (or left), measured against the auto-compact point.',
+    modes: ['bar', 'percent'],
+    styles: STYLES,
+    bases: BASES,
+    bars: BARS,
+    fields: ['mode', 'style', 'basis', 'bar'],
+  },
+  {
+    id: 'cache',
+    label: 'Cache hit rate',
+    description:
+      'Share of input tokens served from the prompt cache. Turn = latest response, Σ = whole session. Higher is cheaper and faster.',
+    modes: ['both', 'turn', 'session'],
+    styles: STYLES,
+    bases: [],
+    bars: [],
+    fields: ['mode', 'style'],
+  },
+  {
+    id: 'quota',
+    label: 'Plan quota',
+    description:
+      "Your plan's rolling 5-hour limit (and optionally the weekly one), used or left, and when it resets. Hidden on API-key billing, where Claude Code reports no limits.",
+    modes: ['5h+reset', '5h', '5h+7d', '5h+7d+reset', 'bar'],
+    styles: STYLES,
+    bases: BASES,
+    bars: BARS,
+    fields: ['mode', 'style', 'basis', 'bar'],
+  },
+  {
+    id: 'account',
+    label: 'Account',
+    description:
+      "Active claude-swap account (name before the @). Hidden when claude-swap isn't set up.",
+    modes: ['name'],
+    styles: STYLES,
+    bases: [],
+    bars: [],
+    fields: ['style'],
+  },
+];
+
+const META_BY_ID = Object.fromEntries(MODULE_META.map((m) => [m.id, m]));
+
+module.exports = { MODULE_META, META_BY_ID, BASES };

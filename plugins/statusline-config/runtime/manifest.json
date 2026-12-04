@@ -1,0 +1,23 @@
+{
+  "node": 22,
+  "files": [
+    "context-monitor.js",
+    "lib/bars.js",
+    "lib/cache-stats.js",
+    "lib/catalog.js",
+    "lib/config.js",
+    "lib/context-usage.js",
+    "lib/git.js",
+    "lib/modules/account.js",
+    "lib/modules/cache.js",
+    "lib/modules/context.js",
+    "lib/modules/directory.js",
+    "lib/modules/git-branch.js",
+    "lib/modules/model.js",
+    "lib/modules/quota.js",
+    "lib/render.js",
+    "lib/text.js",
+    "lib/theme.js",
+    "statusline.js"
+  ]
+}
