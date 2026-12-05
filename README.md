@@ -1,6 +1,6 @@
 # Claude Code Status Line
 
-A zero-dependency Node.js status line for Claude Code that shows how full your context is, whether the prompt cache is hitting, and when your 5-hour plan limit resets.
+A zero-dependency Node.js status line for Claude Code that shows how full your context is, whether the prompt cache is hitting, and when your 5-hour plan limit resets. The folder name is a link: Ctrl+click (Cmd+click on macOS) opens the repo in your browser.
 
 [![test](https://github.com/ClydeShen/claude-code-statusline/actions/workflows/test.yml/badge.svg)](https://github.com/ClydeShen/claude-code-statusline/actions/workflows/test.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](./LICENSE)
@@ -14,7 +14,7 @@ A zero-dependency Node.js status line for Claude Code that shows how full your c
 </picture>
 
 ```
-[Opus - high] ¦ ▸ my-project ¦ ◦ main ¦ [████░░░░░░] 46% ¦ ◊ 98% Σ95% ¦ ▴ 38% ▾1h12m
+[Opus - high] ¦ ▸ my-project ¦ ◦ main ¦ [⣿⣿⣿⣿⣦⣀⣀⣀⣀⣀] 46% ¦ ◊ 98% Σ95% ¦ ▴ 38% ▾1h12m
 ```
 
 **macOS, Linux, WSL:**
@@ -104,18 +104,18 @@ Each module is one segment. Enabled modules are joined by a separator, and a mod
 ![A terminal with one status line showing the model, folder, branch, a context bar, cache hit rates and plan quota.](docs/assets/gallery/01-overview.webp)
 
 ```
-[Opus - high] ¦ ▸ my-project ¦ ◦ main ¦ [████░░░░░░] 46% ¦ ◊ 98% Σ95% ¦ ▴ 38% ▾1h12m
+[Opus - high] ¦ ▸ my-project ¦ ◦ main ¦ [▰▰▰▰▱▱▱▱▱▱] 46% ¦ ◊ 98% Σ95% ¦ ▴ 38% ▾1h12m
 ```
 
-| Module         | Example            | What it tells you                                                                         | Data source                                    |
-| -------------- | ------------------ | ----------------------------------------------------------------------------------------- | ---------------------------------------------- |
-| Model          | `[Opus - high]`    | Active model, plus reasoning effort when the model reports one                            | `model`                                        |
-| Directory      | `▸ my-project`     | Current folder; a link to the git remote in terminals that support links                  | `workspace`                                    |
-| Git branch     | `◦ main`           | Checked-out branch; hidden outside a repository                                           | local `git`                                    |
-| Context        | `[████░░░░░░] 46%` | Context window used, measured against the auto-compact point                              | `context_window`                               |
-| Cache hit rate | `◊ 98% Σ95%`       | Share of input tokens served from the prompt cache: latest turn, then whole session (`Σ`) | `context_window.current_usage`, `prompt_cache` |
-| Plan quota     | `▴ 38% ▾1h12m`     | Rolling 5-hour plan limit used, and time until it resets                                  | `rate_limits`                                  |
-| Account        | `@you`             | Active claude-swap account; off by default                                                | claude-swap state                              |
+| Module         | Example            | What it tells you                                                                               | Data source                                    |
+| -------------- | ------------------ | ----------------------------------------------------------------------------------------------- | ---------------------------------------------- |
+| Model          | `[Opus - high]`    | Active model, plus reasoning effort when the model reports one                                  | `model`                                        |
+| Directory      | `▸ my-project`     | Current folder; Ctrl+click or Cmd+click opens the git remote, where the terminal supports links | `workspace`                                    |
+| Git branch     | `◦ main`           | Checked-out branch; hidden outside a repository                                                 | local `git`                                    |
+| Context        | `[████░░░░░░] 46%` | Context window used, measured against the auto-compact point                                    | `context_window`                               |
+| Cache hit rate | `◊ 98% Σ95%`       | Share of input tokens served from the prompt cache: latest turn, then whole session (`Σ`)       | `context_window.current_usage`, `prompt_cache` |
+| Plan quota     | `▴ 38% ▾1h12m`     | Rolling 5-hour plan limit used, and time until it resets                                        | `rate_limits`                                  |
+| Account        | `@you`             | Active claude-swap account; off by default                                                      | claude-swap state                              |
 
 Exact fields, thresholds and fallbacks are in [docs/DESIGN.md](docs/DESIGN.md) sections 3 and 4.
 
@@ -149,9 +149,9 @@ Color is never the only signal. A segment turns orange and gets a `!` as it gets
 ![Three context bars at rising fill levels, changing from green to orange to red and gaining warning marks.](docs/assets/gallery/04-context.webp)
 
 ```
-[███░░░░░░░] 36%
-[███████░░░] 70%!
-[█████████░] 86%!!
+[⣿⣿⣿⣦⣀⣀⣀⣀⣀⣀] 36%
+[⣿⣿⣿⣿⣿⣿⣿⣀⣀⣀] 70%!
+[⣿⣿⣿⣿⣿⣿⣿⣿⣦⣀] 86%!!
 ```
 
 ---
@@ -220,7 +220,7 @@ Three styles draw the same data. Pick one globally with `s` in the configurator,
 ![The same status line drawn three times, once with symbols, once with emoji and once in plain ASCII text.](docs/assets/gallery/05-styles.webp)
 
 ```
-[Opus] ¦ ▸ my-project ¦ [████░░░░░░] 48% ¦ ◊ 98% Σ95% ¦ ▴ 38% ▾1h13m
+[Opus] ¦ ▸ my-project ¦ [▰▰▰▰▱▱▱▱▱▱] 48% ¦ ◊ 98% Σ95% ¦ ▴ 38% ▾1h13m
 [Opus] | 📁 my-project | [████░░░░░░] 48% | ♻️ 98% Σ95% | ⚡38% ⏳1h13m
 [Opus] | my-project | [####......] 48% | cache 98% s95% | 5h 38% ~1h13m
 ```
@@ -231,7 +231,7 @@ Three styles draw the same data. Pick one globally with `s` in the configurator,
 | `emoji`            | Emoji icons                                                | A color emoji font         |
 | `text`             | 7-bit ASCII only                                           | Nothing                    |
 
-Context and quota bars have seven character sets: `block`, `shade`, `dot`, `parallelogram`, `braille`, `ascii` and `equals`.
+Context and quota bars have seven character sets: `block` (the default), `shade`, `dot`, `parallelogram`, `braille`, `ascii` and `equals`. How even the Unicode bars look depends on your terminal font.
 
 ![A column of progress bars at the same fill level, each drawn with a different character set.](docs/assets/gallery/06-bars.webp)
 
@@ -316,7 +316,7 @@ No. The scripts read the JSON Claude Code passes in, your session transcript whe
 | Windows, macOS, Linux                       | Depends on the generated script                                                        | Tested in CI on all three               | Yours to verify                        |
 | Full control                                | Yes, it is your script                                                                 | Within the modules and styles offered   | Total                                  |
 
-The built-in command is the better pick when you want something unusual and one-off. Writing your own makes sense if you need data this project does not read. This project fits if you want the usual cache, quota and context readings working today and a way to tweak them without editing code. You can also fork it: the renderer is one dependency-free file.
+The built-in command is the better pick when you want something unusual and one-off. Writing your own makes sense if you need data this project does not read. This project fits if you want the usual cache, quota and context readings working today and a way to tweak them without editing code. You can also fork it: the runtime is a handful of dependency-free files, one per module.
 
 ---
 
