@@ -96,9 +96,7 @@ export async function drawPane($: EngineInterface, e: Render, bodyColumns: numbe
     const shown = editing
       ? { ...module, mode: module.mode === 'user' ? 'alias' : module.mode }
       : module;
-    const live = account.id
-      ? { name: account.name, alias: editing ? aliasOf(draft) : alias }
-      : undefined;
+    const live = account.id ? { ...account, alias: editing ? aliasOf(draft) : alias } : undefined;
     const mutedStyle = def.hasIcon && !module.icon;
     return (
       <Box flexDirection="column">

@@ -170,15 +170,43 @@ function aliasesOf(raw: unknown): Record<string, string> {
   return out;
 }
 
-export type Account = { id: string; name: string };
-export const NO_ACCOUNT: Account = { id: '', name: '' };
+export type Account = {
+  id: string;
+  name: string;
+  email: string;
+  display: string;
+  plan: string;
+  org: string;
+};
+export const NO_ACCOUNT: Account = { id: '', name: '', email: '', display: '', plan: '', org: '' };
+
+const textOf = (v: unknown): string => (typeof v === 'string' ? v : '');
+
+const planOf = (type: string): string =>
+  type
+    .replace(/^claude_/, '')
+    .split('_')
+    .filter(Boolean)
+    .map((w) => w[0]!.toUpperCase() + w.slice(1).toLowerCase())
+    .join(' ');
+
+const orgOf = (name: string, email: string): string =>
+  name.toLowerCase().includes(email.toLowerCase()) ? '' : name;
 
 export function accountOf(text: string | undefined): Account {
   try {
     const a = (JSON.parse(stripBom(text ?? '')) as { oauthAccount?: Raw }).oauthAccount;
     if (typeof a?.emailAddress !== 'string' || !a.emailAddress) return NO_ACCOUNT;
     if (typeof a.accountUuid !== 'string' || !a.accountUuid) return NO_ACCOUNT;
-    return { id: a.accountUuid, name: a.emailAddress.split('@')[0]! };
+    const email = a.emailAddress;
+    return {
+      id: a.accountUuid,
+      name: email.split('@')[0]!,
+      email,
+      display: textOf(a.displayName),
+      plan: planOf(textOf(a.organizationType)),
+      org: orgOf(textOf(a.organizationName), email),
+    };
   } catch {
     return NO_ACCOUNT;
   }

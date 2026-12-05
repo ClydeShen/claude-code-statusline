@@ -352,9 +352,17 @@ other rows keep their released keys.
   adds "No alias yet: showing the email's name part."
 - Without a signed-in account the row reads "No signed-in account" and enter does
   nothing.
+- With a signed-in account, the detail view's preview uses that account's own
+  name, email, profile name, plan and organization, by the runtime's rules (a
+  personal organization shows nothing), instead of the §4.1 examples; the list
+  view's preview keeps the examples.
 - The signed-in account is read again each time the detail view opens and
   when the focus enters the field, so a switch made elsewhere (claude-swap,
-  `/login`, an edited file) shows up. If the account changed between entering
+  `/login`, an edited file) shows up. Enter opens the field and moves the focus
+  first, from the account already shown, and reads the account file only after
+  the key is answered: the engine lets a key go on after 50 ms, and the file is
+  large, so reading it first would send the typing to the prompt. If the account
+  read then differs, the field closes. If the account changed between entering
   the field and enter, nothing is saved and the status cell reads "Account
   changed: reopen to set its alias".
 - Help lines: Mode "Which name to show: the email's name part, the full email,

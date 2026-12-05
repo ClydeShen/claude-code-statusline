@@ -41,7 +41,9 @@ const install = atom(
 );
 
 const editing = atom({ plugin: 'statusline-config', key: 'editing' } as const, false);
-const account = atom({ plugin: 'statusline-config', key: 'account' } as const, NO_ACCOUNT);
+const account = atom({ plugin: 'statusline-config', key: 'account' } as const, NO_ACCOUNT, {
+  shape: 'account-2',
+});
 const draft = atom({ plugin: 'statusline-config', key: 'draft' } as const, '');
 
 export const atoms = {
@@ -136,18 +138,30 @@ export async function handleKey($: EngineInterface, e: Key): Promise<boolean> {
 }
 
 async function enterAlias($: EngineInterface, current: Config, at: number): Promise<void> {
-  const found = await readAccount($);
-  await update($, account, () => found);
-  if (!found.id) return;
-  await update($, draft, () => current.modules[at]!.aliases[found.id] ?? '');
+  const shown = await read($, account);
+  if (!shown.id) return;
+  await update($, draft, () => current.modules[at]!.aliases[shown.id] ?? '');
   await update($, editing, () => true);
+  pending = settleAlias($, shown.id);
+}
+
+let pending: Promise<void> = Promise.resolve();
+
+export const aliasSettled = (): Promise<void> => pending;
+
+async function settleAlias($: EngineInterface, shownId: string): Promise<void> {
   const moved = await $.ui
     .focus({ requestId: PANE, key: 'alias' })
     .catch((): UiFocusResult => ({}));
   if (moved.deny) {
     await update($, editing, () => false);
     await say($, { kind: 'focus-error', reason: moved.deny });
+    return;
   }
+  const found = await readAccount($);
+  if (found.id === shownId) return;
+  await update($, account, () => found);
+  await update($, editing, () => false);
 }
 
 async function detailKey(

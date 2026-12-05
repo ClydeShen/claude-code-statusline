@@ -1195,7 +1195,10 @@ test('account detail: Mode, Extra, Icon, Style, then the Alias row, with the spe
 
 test('account detail: the fields step through their values and the preview follows', async ($, on) => {
   const w = world(on);
-  w.files.set(ACCOUNT_FILE, signedIn());
+  w.files.set(
+    ACCOUNT_FILE,
+    signedIn({ displayName: 'Clyde', organizationType: 'claude_team', organizationName: 'Acme' }),
+  );
   await toAccountDetail($);
   const ui = await $.ui.mount(PANE);
   const preview = async () => (await textsOf(ui)).find((t) => t.startsWith('Preview'));
@@ -1553,6 +1556,24 @@ test('account detail: Style is muted with Icon off and says it is used only with
   const all = await textsOf(ui);
   expect(all).toContain('Characters used: symbol, emoji or plain text.');
   expect(all).not.toContain('Used only when Icon is on.');
+  await ui.unmount();
+});
+
+test('account detail: the preview shows the signed-in plan, and no org for a personal one', async ($, on) => {
+  const w = world(on);
+  w.files.set(
+    ACCOUNT_FILE,
+    signedIn({ organizationType: 'claude_pro', organizationName: "clyde@corp.com's Organization" }),
+  );
+  await toAccountDetail($);
+  const ui = await $.ui.mount(PANE);
+  const preview = async () => (await textsOf(ui)).find((t) => t.startsWith('Preview'));
+  await press($, 'down');
+  await press($, 'right');
+  expect(await preview()).toBe('Preview clyde (Pro)');
+  await press($, 'right');
+  expect(await preview()).toBe('Preview clyde');
+  expect(mods(w)[6]).toMatchObject({ extra: 'org' });
   await ui.unmount();
 });
 

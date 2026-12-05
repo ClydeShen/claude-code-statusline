@@ -10,6 +10,11 @@ const SHAPES: Record<string, { tag: string; shape: string }> = {
     shape:
       '{"links":"boolean","modules":[{"aliases":{},"bar":"string","basis":"string","enabled":"boolean","extra":"string","icon":"boolean","id":"string","mode":"string","style":"string"}],"separator":"string","style":"string"}',
   },
+  account: {
+    tag: 'account-2',
+    shape:
+      '{"display":"string","email":"string","id":"string","name":"string","org":"string","plan":"string"}',
+  },
 };
 
 function shapeOf(value: unknown): unknown {

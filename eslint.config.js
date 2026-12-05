@@ -110,6 +110,8 @@ module.exports = [
       '.claude/',
       '.harness/',
       '.worktrees/',
+      'plugins/statusline-config/.claude-plugin/types/',
+      'plugins/statusline-config/tsconfig.json',
       'package-lock.json',
     ],
   },

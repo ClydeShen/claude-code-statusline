@@ -8,3 +8,5 @@ node_modules/
 .worktrees/
 skills-lock.json
 install.ps1
+plugins/statusline-config/.claude-plugin/types/
+plugins/statusline-config/tsconfig.json

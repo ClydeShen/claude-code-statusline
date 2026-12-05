@@ -12,3 +12,6 @@ coverage/
 .agents/
 .claude/skills/
 skills-lock.json
+
+# written by Claude Code when the plugin loads from --plugin-dir
+plugins/statusline-config/tsconfig.json

@@ -57,12 +57,31 @@ const ACCOUNT_NAME: Record<string, string> = {
 };
 const ACCOUNT_EXTRA: Record<string, string> = { off: '', plan: 'Team', org: 'Acme' };
 
-export type LiveAccount = { name: string; alias: string };
+export type LiveAccount = {
+  name: string;
+  email: string;
+  display: string;
+  plan: string;
+  org: string;
+  alias: string;
+};
+
+const LIVE_NAME: Record<string, (a: LiveAccount) => string> = {
+  user: (a) => a.name,
+  email: (a) => a.email,
+  alias: (a) => a.alias || a.name,
+  display: (a) => a.display || a.name,
+};
+const LIVE_EXTRA: Record<string, (a: LiveAccount) => string> = {
+  off: () => '',
+  plan: (a) => a.plan,
+  org: (a) => a.org,
+};
 
 function accountExample(m: StatuslineModule, live?: LiveAccount): string {
-  const extra = ACCOUNT_EXTRA[m.extra]!;
   const icon = m.icon ? ACCOUNT_ICON[m.style] : '';
-  const name = live && m.mode === 'alias' ? live.alias || live.name : ACCOUNT_NAME[m.mode];
+  const name = live ? LIVE_NAME[m.mode]!(live) : ACCOUNT_NAME[m.mode];
+  const extra = live ? LIVE_EXTRA[m.extra]!(live) : ACCOUNT_EXTRA[m.extra]!;
   return `${icon}${name}${extra && ` (${extra})`}`;
 }
 

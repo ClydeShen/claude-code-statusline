@@ -1,6 +1,13 @@
 import type { Register } from 'claude-code';
 
-import { handleKey, load, PANE, submitAlias, typeAlias } from './configurator/actions';
+import {
+  aliasSettled,
+  handleKey,
+  load,
+  PANE,
+  submitAlias,
+  typeAlias,
+} from './configurator/actions';
 import { drawPane } from './configurator/view';
 import { syncRuntime } from './installer/install';
 
@@ -20,6 +27,7 @@ export const register: Register = (on) => {
     const [verb, key, shift] = (e.args ?? '').trim().split(/\s+/);
     if (verb === 'key' && key) {
       const used = await handleKey($, { key, ...(shift === 'shift' && { shift: true as const }) });
+      await aliasSettled();
       return { text: used ? `key ${key}` : `key ${key} is not used` };
     }
     await load($);

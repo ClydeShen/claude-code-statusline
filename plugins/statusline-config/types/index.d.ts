@@ -49,7 +49,14 @@ declare module 'claude-code' {
       status: Status;
       armedAt: number;
       install: Health;
-      account: { id: string; name: string };
+      account: Shaped<{
+        id: string;
+        name: string;
+        email: string;
+        display: string;
+        plan: string;
+        org: string;
+      }>;
       editing: boolean;
       draft: string;
     };
