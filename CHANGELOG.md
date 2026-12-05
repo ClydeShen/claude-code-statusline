@@ -45,6 +45,11 @@ versions are tagged.
   `plugins/statusline-config/runtime/` (entries plus `lib/` and
   `lib/modules/`), tests in `test/` and `plugins/statusline-config/test/`.
 - Symbol style uses single-width glyphs that ship in default terminal fonts.
+- The account module reads the account Claude Code itself is signed in to
+  (`oauthAccount` in `.claude.json`), so claude-swap is no longer needed and
+  `CLAUDE_SWAP_DIR` is gone. New options: mode `user`, `email`, `alias` or
+  `display`; `extra` `off`, `plan` or `org`; an optional icon; and per-account
+  aliases set in `/statusline-config`.
 
 ### Removed
 

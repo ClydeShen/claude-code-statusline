@@ -6,9 +6,9 @@ type Tagged = { ref: { key: string }; initial: unknown; shape?: string };
 
 const SHAPES: Record<string, { tag: string; shape: string }> = {
   config: {
-    tag: 'config-1',
+    tag: 'config-2',
     shape:
-      '{"links":"boolean","modules":[{"bar":"string","basis":"string","enabled":"boolean","id":"string","mode":"string","style":"string"}],"separator":"string","style":"string"}',
+      '{"links":"boolean","modules":[{"aliases":{},"bar":"string","basis":"string","enabled":"boolean","extra":"string","icon":"boolean","id":"string","mode":"string","style":"string"}],"separator":"string","style":"string"}',
   },
 };
 

@@ -30,7 +30,7 @@ test('MODULE_META matches the section 4 catalogue', () => {
     context: ['mode', 'style', 'basis', 'bar'],
     cache: ['mode', 'style'],
     quota: ['mode', 'style', 'basis', 'bar'],
-    account: ['style'],
+    account: ['mode', 'extra', 'icon', 'style'],
   });
   assert.deepStrictEqual(MODULE_META.find((m) => m.id === 'model').styles, []);
   assert.deepStrictEqual(MODULE_META.find((m) => m.id === 'cache').styles, STYLES);
@@ -45,6 +45,8 @@ test('the first value of every list is the default the config falls back to', ()
       style: 'invalid',
       basis: 'invalid',
       bar: 'invalid',
+      extra: 'invalid',
+      icon: 'invalid',
     })),
   });
   for (const meta of MODULE_META) {
@@ -53,5 +55,7 @@ test('the first value of every list is the default the config falls back to', ()
     if (meta.styles.length) assert.strictEqual(entry.style, meta.styles[0], `${meta.id} style`);
     if (meta.bases.length) assert.strictEqual(entry.basis, meta.bases[0], `${meta.id} basis`);
     if (meta.bars.length) assert.strictEqual(entry.bar, meta.bars[0], `${meta.id} bar`);
+    if (meta.extras.length) assert.strictEqual(entry.extra, meta.extras[0], `${meta.id} extra`);
+    if (meta.icon) assert.strictEqual(entry.icon, false, `${meta.id} icon`);
   }
 });

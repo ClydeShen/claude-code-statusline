@@ -19,9 +19,20 @@ const DEFAULT_CONFIG = {
     { id: 'context', enabled: true, mode: 'bar', style: 'symbol', basis: 'used', bar: 'block' },
     { id: 'cache', enabled: true, mode: 'both', style: 'symbol' },
     { id: 'quota', enabled: true, mode: '5h+reset', style: 'symbol', basis: 'used', bar: 'block' },
-    { id: 'account', enabled: false, style: 'symbol' },
+    {
+      id: 'account',
+      enabled: false,
+      mode: 'user',
+      style: 'symbol',
+      extra: 'off',
+      icon: false,
+      aliases: {},
+    },
   ],
 };
+
+const ALIAS_MAX = 32;
+const CONTROL = /\p{Cc}/gu;
 
 const clone = (o) => structuredClone(o);
 
@@ -49,6 +60,17 @@ function legacyDefaults(env = process.env) {
     if (m.id === 'account' && envTruthy(env.CLAUDE_STATUSLINE_ACCOUNT)) m.enabled = true;
   }
   return cfg;
+}
+
+function cleanAliases(raw) {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return {};
+  const out = {};
+  for (const [id, value] of Object.entries(raw)) {
+    if (typeof value !== 'string') continue;
+    const alias = Array.from(value.replace(CONTROL, '').trim()).slice(0, ALIAS_MAX).join('').trim();
+    if (alias) out[id] = alias;
+  }
+  return out;
 }
 
 function migrateEntry(e) {
@@ -95,6 +117,9 @@ function normalizeConfig(raw, env = process.env) {
     if (meta.styles.length) m.style = meta.styles.includes(src.style) ? src.style : style;
     if (meta.bases.length) m.basis = meta.bases.includes(src.basis) ? src.basis : meta.bases[0];
     if (meta.bars.length) m.bar = meta.bars.includes(src.bar) ? src.bar : meta.bars[0];
+    if (meta.extras.length) m.extra = meta.extras.includes(src.extra) ? src.extra : meta.extras[0];
+    if (meta.icon) m.icon = src.icon === true;
+    if (meta.aliases) m.aliases = cleanAliases(src.aliases);
     return m;
   };
 

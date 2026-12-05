@@ -14,6 +14,9 @@ const MODULE_META = [
     styles: [],
     bases: [],
     bars: [],
+    extras: [],
+    icon: false,
+    aliases: false,
     fields: ['mode'],
   },
   {
@@ -24,6 +27,9 @@ const MODULE_META = [
     styles: STYLES,
     bases: [],
     bars: [],
+    extras: [],
+    icon: false,
+    aliases: false,
     fields: ['style'],
   },
   {
@@ -34,6 +40,9 @@ const MODULE_META = [
     styles: STYLES,
     bases: [],
     bars: [],
+    extras: [],
+    icon: false,
+    aliases: false,
     fields: ['style'],
   },
   {
@@ -45,6 +54,9 @@ const MODULE_META = [
     styles: STYLES,
     bases: BASES,
     bars: BARS,
+    extras: [],
+    icon: false,
+    aliases: false,
     fields: ['mode', 'style', 'basis', 'bar'],
   },
   {
@@ -56,6 +68,9 @@ const MODULE_META = [
     styles: STYLES,
     bases: [],
     bars: [],
+    extras: [],
+    icon: false,
+    aliases: false,
     fields: ['mode', 'style'],
   },
   {
@@ -67,18 +82,24 @@ const MODULE_META = [
     styles: STYLES,
     bases: BASES,
     bars: BARS,
+    extras: [],
+    icon: false,
+    aliases: false,
     fields: ['mode', 'style', 'basis', 'bar'],
   },
   {
     id: 'account',
     label: 'Account',
     description:
-      "Active claude-swap account (name before the @). Hidden when claude-swap isn't set up.",
-    modes: ['name'],
+      "Signed-in Claude account: the email's name part, the full email, an alias you set, or the profile name, optionally with the plan or organization. Hidden without a signed-in account.",
+    modes: ['user', 'email', 'alias', 'display'],
     styles: STYLES,
     bases: [],
     bars: [],
-    fields: ['style'],
+    extras: ['off', 'plan', 'org'],
+    icon: true,
+    aliases: true,
+    fields: ['mode', 'extra', 'icon', 'style'],
   },
 ];
 

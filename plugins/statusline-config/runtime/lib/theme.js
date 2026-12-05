@@ -28,7 +28,7 @@ const GLYPHS = {
   quota: { emoji: '⚡', symbol: '▴ ', text: '5h ' },
   reset: { emoji: '⏳', symbol: '▾', text: '~' },
   week: { emoji: '7d ', symbol: '7d ', text: '7d ' },
-  account: { emoji: '👤 ', symbol: '@', text: '' },
+  account: { emoji: '👤 ', symbol: '▫ ', text: '' },
   ellipsis: { emoji: '…', symbol: '...', text: '...' },
   left: { emoji: ' left', symbol: ' left', text: ' left' },
   unknown: { emoji: '--', symbol: '--', text: '--' },

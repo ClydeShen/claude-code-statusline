@@ -250,3 +250,48 @@ test('default modules inherit a top-level style when `modules` is absent', () =>
     () => assert.deepStrictEqual(normalizeConfig({ style: 'bogus' }), DEFAULT_CONFIG),
   );
 });
+
+test('account fields: mode, extra and icon fall back; aliases keep trimmed non-empty strings', () => {
+  const acct = (over) =>
+    normalizeConfig({ modules: [{ id: 'account', ...over }] }).modules.find(
+      (m) => m.id === 'account',
+    );
+  const fallback = acct({ mode: 'name', extra: 'x', icon: 'yes', aliases: [] });
+  assert.strictEqual(fallback.mode, 'user');
+  assert.strictEqual(fallback.extra, 'off');
+  assert.strictEqual(fallback.icon, false);
+  assert.deepStrictEqual(fallback.aliases, {});
+  const set = acct({ mode: 'alias', extra: 'org', icon: true });
+  assert.deepStrictEqual([set.mode, set.extra, set.icon], ['alias', 'org', true]);
+
+  const long = 'x'.repeat(40);
+  const aliases = acct({
+    aliases: {
+      a: '  work  ',
+      b: '',
+      c: '   ',
+      d: 7,
+      e: null,
+      f: long,
+      g: 'li\u0007ne\u001b[31m',
+    },
+  }).aliases;
+  assert.deepStrictEqual(aliases, { a: 'work', f: 'x'.repeat(32), g: 'line[31m' });
+  assert.deepStrictEqual(acct({ aliases: 'x' }).aliases, {});
+  assert.deepStrictEqual(acct({ aliases: null }).aliases, {});
+});
+
+test('a v1 account preset still maps to a style and gets the new defaults', () => {
+  const cfg = normalizeConfig({ modules: [{ id: 'account', preset: 'text', enabled: true }] });
+  const m = cfg.modules.find((x) => x.id === 'account');
+  assert.strictEqual(m.style, 'text');
+  assert.strictEqual(m.mode, 'user');
+  assert.strictEqual(m.extra, 'off');
+});
+
+test('only the account module carries extra, icon and aliases', () => {
+  for (const m of normalizeConfig({}).modules) {
+    const has = ['extra', 'icon', 'aliases'].map((k) => k in m);
+    assert.deepStrictEqual(has, m.id === 'account' ? [true, true, true] : [false, false, false]);
+  }
+});

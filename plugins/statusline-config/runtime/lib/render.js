@@ -22,13 +22,15 @@ function segmentOrNull(moduleConfig, data, ctx) {
 }
 
 function render(data, config, opts = {}) {
-  const paint = makePaint(opts.env || process.env);
+  const env = opts.env || process.env;
+  const paint = makePaint(env);
 
   const usage = contextUsage(data);
   if (usage) writeBridge(data.session_id || '', usage);
 
   const ctx = {
     paint,
+    env,
     links: config.links,
     now: opts.now ?? Date.now(),
     cwd: data.workspace?.current_dir || data.cwd || process.cwd(),

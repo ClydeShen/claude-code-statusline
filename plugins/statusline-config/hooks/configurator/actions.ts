@@ -1,10 +1,14 @@
 import { atom, read, update } from 'claude-code';
-import type { EngineInterface } from 'claude-code';
+import type { EngineInterface, UiFocusResult } from 'claude-code';
 
 import type { Config, InstallState, Status } from '../../types';
-import { configDir } from '../config-dir';
+import { accountFile, configDir } from '../config-dir';
 import { installState, runInstall } from '../installer/install';
+import type { Account } from './model';
 import {
+  accountOf,
+  NO_ACCOUNT,
+  aliasOf,
   cycleSeparator,
   cycleStyle,
   defaultConfig,
@@ -13,13 +17,14 @@ import {
   moveModule,
   normalize,
   serialize,
+  setAlias,
   stepField,
   tabField,
   toggle,
 } from './model';
 
 const config = atom({ plugin: 'statusline-config', key: 'config' } as const, defaultConfig(), {
-  shape: 'config-1',
+  shape: 'config-2',
 });
 const cursor = atom({ plugin: 'statusline-config', key: 'cursor' } as const, 0);
 const detail = atom({ plugin: 'statusline-config', key: 'detail' } as const, -1);
@@ -35,9 +40,24 @@ const install = atom(
   'ok' as InstallState,
 );
 
-export const atoms = { config, cursor, detail, status, armedAt, install };
+const editing = atom({ plugin: 'statusline-config', key: 'editing' } as const, false);
+const account = atom({ plugin: 'statusline-config', key: 'account' } as const, NO_ACCOUNT);
+const draft = atom({ plugin: 'statusline-config', key: 'draft' } as const, '');
+
+export const atoms = {
+  config,
+  cursor,
+  detail,
+  status,
+  armedAt,
+  install,
+  account,
+  editing,
+  draft,
+};
 
 const RESET_MS = 3000;
+export const PANE = 'statusline';
 
 async function say($: EngineInterface, value: Status): Promise<void> {
   await update($, status, () => value);
@@ -60,8 +80,15 @@ export async function load($: EngineInterface): Promise<void> {
   await update($, config, () => value);
   await update($, cursor, () => 0);
   await update($, detail, () => -1);
+  await update($, account, () => NO_ACCOUNT);
+  await update($, editing, () => false);
   await say($, { kind: 'idle' });
   await update($, install, () => state);
+}
+
+async function readAccount($: EngineInterface): Promise<Account> {
+  const path = await accountFile($);
+  return accountOf(path ? await $.fs.read(path).catch(() => undefined) : undefined);
 }
 
 async function save($: EngineInterface, next: Config): Promise<void> {
@@ -85,6 +112,9 @@ export async function readView($: EngineInterface) {
     field: await read($, detail),
     status: await read($, status),
     install: await read($, install),
+    account: await read($, account),
+    editing: await read($, editing),
+    draft: await read($, draft),
   };
 }
 
@@ -105,6 +135,21 @@ export async function handleKey($: EngineInterface, e: Key): Promise<boolean> {
     : listKey($, e, current, at, armed, step);
 }
 
+async function enterAlias($: EngineInterface, current: Config, at: number): Promise<void> {
+  const found = await readAccount($);
+  await update($, account, () => found);
+  if (!found.id) return;
+  await update($, draft, () => current.modules[at]!.aliases[found.id] ?? '');
+  await update($, editing, () => true);
+  const moved = await $.ui
+    .focus({ requestId: PANE, key: 'alias' })
+    .catch((): UiFocusResult => ({}));
+  if (moved.deny) {
+    await update($, editing, () => false);
+    await say($, { kind: 'focus-error', reason: moved.deny });
+  }
+}
+
 async function detailKey(
   $: EngineInterface,
   e: Key,
@@ -114,6 +159,12 @@ async function detailKey(
   step: 1 | -1,
 ): Promise<boolean> {
   const fields = fieldsOf(defOf(current.modules[at]!.id));
+  if (await read($, editing)) {
+    if (e.key !== 'escape') return false;
+    await update($, editing, () => false);
+    return true;
+  }
+  const onAlias = fields[field] === 'alias';
   switch (e.key) {
     case 'escape':
       await update($, detail, () => -1);
@@ -129,13 +180,38 @@ async function detailKey(
     case 'left':
     case 'right':
     case 'tab': {
+      if (onAlias) return true;
       const back = e.key === 'left' || (e.key === 'tab' && step === -1);
       await save($, stepField(current, at, fields[field]!, back ? -1 : 1));
       return true;
     }
+    case 'return':
+      if (onAlias) await enterAlias($, current, at);
+      return true;
     default:
-      return ['space', 's', 'd', 'r', 'i', 'return'].includes(e.key);
+      return ['space', 's', 'd', 'r', 'i'].includes(e.key);
   }
+}
+
+export async function typeAlias($: EngineInterface, text: string): Promise<void> {
+  await update($, draft, () => text);
+}
+
+export async function submitAlias($: EngineInterface, text: string): Promise<void> {
+  const shown = await read($, account);
+  const at = await read($, cursor);
+  const found = await readAccount($);
+  await update($, editing, () => false);
+  if (found.id !== shown.id) {
+    await update($, account, () => found);
+    await say($, { kind: 'account-changed' });
+    return;
+  }
+  const before = await read($, config);
+  const next = setAlias(before, at, shown.id, aliasOf(text));
+  await save($, next);
+  const switched = before.modules[at]!.mode !== next.modules[at]!.mode;
+  if (switched && (await read($, status)).kind === 'saved') await say($, { kind: 'saved-alias' });
 }
 
 async function listKey(
@@ -173,9 +249,12 @@ async function listKey(
     case 'd':
       await save($, cycleSeparator(current));
       return true;
-    case 'return':
+    case 'return': {
+      const found = defOf(current.modules[at]!.id).hasAliases ? await readAccount($) : NO_ACCOUNT;
+      await update($, account, () => found);
       await update($, detail, () => 0);
       return true;
+    }
     case 'i':
       await installFromPlugin($);
       return true;

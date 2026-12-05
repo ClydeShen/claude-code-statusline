@@ -30,6 +30,9 @@ test('the mod catalog lists the runtime modules: ids, order, labels, description
       modes: d.modes,
       hasStyle: d.hasStyle,
       hasBasis: d.hasBasis,
+      extras: d.extras,
+      hasIcon: d.hasIcon,
+      hasAliases: d.hasAliases,
     })),
   ).toEqual(golden.catalog);
 });

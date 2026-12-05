@@ -10,6 +10,9 @@ export type StatuslineModule = {
   style: Style;
   basis: Basis;
   bar: string;
+  extra: string;
+  icon: boolean;
+  aliases: Record<string, string>;
 };
 
 export type Config = {
@@ -22,9 +25,9 @@ export type Config = {
 export type InstallState = 'ok' | 'missing' | 'outdated' | 'unknown';
 
 export type Status =
-  | { kind: 'idle' | 'saved' | 'confirm' | 'installed' }
+  | { kind: 'idle' | 'saved' | 'saved-alias' | 'confirm' | 'installed' | 'account-changed' }
   | { kind: 'no-node'; min: number }
-  | { kind: 'save-error' | 'install-error'; reason: string };
+  | { kind: 'save-error' | 'install-error' | 'focus-error'; reason: string };
 
 declare module 'claude-code' {
   interface PluginState {
@@ -35,6 +38,9 @@ declare module 'claude-code' {
       status: Status;
       armedAt: number;
       install: InstallState;
+      account: { id: string; name: string };
+      editing: boolean;
+      draft: string;
     };
   }
 }

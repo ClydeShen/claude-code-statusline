@@ -47,6 +47,9 @@ test('runtime catalog matches the golden catalog the configurator mod is tested 
     modes: m.modes,
     hasStyle: m.styles.length > 0,
     hasBasis: m.bases.length > 0,
+    extras: m.extras,
+    hasIcon: m.icon,
+    hasAliases: m.aliases,
   }));
   assert.deepStrictEqual(catalog, golden.catalog);
 });

@@ -107,15 +107,15 @@ Each module is one segment. Enabled modules are joined by a separator, and a mod
 [Opus - high] ¦ ▸ my-project ¦ ◦ main ¦ [▰▰▰▰▱▱▱▱▱▱] 46% ¦ ◊ 98% Σ95% ¦ ▴ 38% ▾1h12m
 ```
 
-| Module         | Example            | What it tells you                                                                               | Data source                                    |
-| -------------- | ------------------ | ----------------------------------------------------------------------------------------------- | ---------------------------------------------- |
-| Model          | `[Opus - high]`    | Active model, plus reasoning effort when the model reports one                                  | `model`                                        |
-| Directory      | `▸ my-project`     | Current folder; Ctrl+click or Cmd+click opens the git remote, where the terminal supports links | `workspace`                                    |
-| Git branch     | `◦ main`           | Checked-out branch; hidden outside a repository                                                 | local `git`                                    |
-| Context        | `[████░░░░░░] 46%` | Context window used, measured against the auto-compact point                                    | `context_window`                               |
-| Cache hit rate | `◊ 98% Σ95%`       | Share of input tokens served from the prompt cache: latest turn, then whole session (`Σ`)       | `context_window.current_usage`, `prompt_cache` |
-| Plan quota     | `▴ 38% ▾1h12m`     | Rolling 5-hour plan limit used, and time until it resets                                        | `rate_limits`                                  |
-| Account        | `@you`             | Active claude-swap account; off by default                                                      | claude-swap state                              |
+| Module         | Example            | What it tells you                                                                                                  | Data source                                    |
+| -------------- | ------------------ | ------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------- |
+| Model          | `[Opus - high]`    | Active model, plus reasoning effort when the model reports one                                                     | `model`                                        |
+| Directory      | `▸ my-project`     | Current folder; Ctrl+click or Cmd+click opens the git remote, where the terminal supports links                    | `workspace`                                    |
+| Git branch     | `◦ main`           | Checked-out branch; hidden outside a repository                                                                    | local `git`                                    |
+| Context        | `[████░░░░░░] 46%` | Context window used, measured against the auto-compact point                                                       | `context_window`                               |
+| Cache hit rate | `◊ 98% Σ95%`       | Share of input tokens served from the prompt cache: latest turn, then whole session (`Σ`)                          | `context_window.current_usage`, `prompt_cache` |
+| Plan quota     | `▴ 38% ▾1h12m`     | Rolling 5-hour plan limit used, and time until it resets                                                           | `rate_limits`                                  |
+| Account        | `clyde`            | Signed-in Claude account: name, email, alias or profile name, optionally with plan or organization; off by default | `oauthAccount` in `.claude.json`               |
 
 Exact fields, thresholds and fallbacks are in [docs/DESIGN.md](docs/DESIGN.md) sections 3 and 4.
 
@@ -205,7 +205,6 @@ Array order is display order. `basis` is `used` or `left`, and severity colors a
 | `CLAUDE_STATUSLINE_MODEL`     | `0` hides the model module. Used only when no config file exists.                            |
 | `CLAUDE_STATUSLINE_ASCII_BAR` | `0` switches the context module to a plain percentage. Used only when no config file exists. |
 | `CLAUDE_STATUSLINE_ACCOUNT`   | `1` enables the account module. Used only when no config file exists.                        |
-| `CLAUDE_SWAP_DIR`             | claude-swap state directory, default `~/.claude-swap-backup`.                                |
 
 When the config file exists, it wins over the `CLAUDE_STATUSLINE_*` toggles.
 

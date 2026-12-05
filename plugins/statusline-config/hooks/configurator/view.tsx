@@ -2,7 +2,7 @@ import type { EngineInterface } from 'claude-code';
 
 import type { Status } from '../../types';
 import { readView } from './actions';
-import { defOf, fieldsOf } from './model';
+import { aliasOf, defOf, fieldsOf } from './model';
 import type { Field } from './model';
 import { barOf, exampleOf, optionOf, separatorOf } from './samples';
 
@@ -12,22 +12,34 @@ const DETAIL_HELP = '↑↓ field  ←→ / tab change  esc back';
 
 const FIELD_LABEL: Record<Field, string> = {
   mode: 'Mode',
+  extra: 'Extra',
+  icon: 'Icon',
   style: 'Style',
   basis: 'Basis',
   bar: 'Bar',
+  alias: 'Alias',
 };
 const FIELD_HELP: Record<Field, string> = {
   mode: 'What this module shows.',
+  extra: 'Add the plan or organization after the name.',
+  icon: 'Show an icon before the name.',
   style: 'Characters used: symbol, emoji or plain text.',
   basis: "Show what's left (drains) or what's used (fills).",
   bar: 'Characters the progress bar is drawn with.',
+  alias: 'A name for this account. Enter to edit; empty clears it.',
 };
+const STYLE_UNUSED_HELP = 'Used only when Icon is on.';
+const NO_ALIAS_HELP = "No alias yet: showing the email's name part.";
+const ALIAS_ROW_HELP = '↑↓ field  enter edit  esc back';
+const EDIT_HELP = 'enter save · esc cancel';
+const ACCOUNT_MODE_HELP =
+  "Which name to show: the email's name part, the full email, your alias or the profile name.";
 
 type Render = Parameters<EngineInterface['ui']['resolve']>[0];
 
 export async function drawPane($: EngineInterface, e: Render, bodyColumns: number) {
-  const { Box, Text } = $.ui.resolve(e);
-  const { config, at, field, status, install } = await readView($);
+  const { Box, Text, Input } = $.ui.resolve(e);
+  const { config, at, field, status, install, account, editing, draft } = await readView($);
   const rule = '─'.repeat(Math.max(20, Math.min(bodyColumns - 2, 78)));
   const module = config.modules[at]!;
   const def = defOf(module.id);
@@ -46,6 +58,12 @@ export async function drawPane($: EngineInterface, e: Render, bodyColumns: numbe
         );
       case 'installed':
         return <Text dimColor>Installed ✓. The status line appears on its next refresh</Text>;
+      case 'account-changed':
+        return <Text color="yellow">Account changed: reopen to set its alias</Text>;
+      case 'saved-alias':
+        return <Text dimColor>Saved ✓ · now showing alias</Text>;
+      case 'focus-error':
+        return <Text color="red">Couldn't edit the alias: {s.reason}</Text>;
       case 'saved':
         return <Text dimColor>Saved ✓</Text>;
       case 'idle':
@@ -55,24 +73,80 @@ export async function drawPane($: EngineInterface, e: Render, bodyColumns: numbe
 
   if (field >= 0) {
     const current = fieldsOf(def)[field]!;
+    const alias = account.id ? (module.aliases[account.id] ?? '') : '';
+    const shown = editing
+      ? { ...module, mode: module.mode === 'user' ? 'alias' : module.mode }
+      : module;
+    const live = account.id
+      ? { name: account.name, alias: editing ? aliasOf(draft) : alias }
+      : undefined;
+    const mutedStyle = def.hasIcon && !module.icon;
     return (
       <Box flexDirection="column">
         <Text bold>Status line › {def.label}</Text>
         <Text>
           <Text dimColor>Preview </Text>
-          {exampleOf(module)}
+          {exampleOf(shown, live)}
         </Text>
         <Text dimColor>{rule}</Text>
-        {fieldsOf(def).map((name) => (
-          <Text>
-            {name === current ? '› ' : '  '}
-            <Text bold={name === current}>{FIELD_LABEL[name].padEnd(9)}</Text>‹ {module[name]} ›
-            {name === 'bar' && <Text dimColor> {barOf(module.bar, 36, 'symbol')}</Text>}
-          </Text>
-        ))}
+        {fieldsOf(def).map((name) => {
+          const mark = name === current ? '› ' : '  ';
+          const label = <Text bold={name === current}>{FIELD_LABEL[name].padEnd(9)}</Text>;
+          if (name === 'alias') {
+            if (!account.id)
+              return (
+                <Text dimColor>
+                  {mark}
+                  {label}No signed-in account
+                </Text>
+              );
+            const note = <Text dimColor> for {account.name}</Text>;
+            if (!editing) {
+              return (
+                <Text>
+                  {mark}
+                  {label}
+                  {alias ? alias : <Text dimColor>not set</Text>}
+                  {note}
+                  {name === current && <Text dimColor> enter edit</Text>}
+                </Text>
+              );
+            }
+            return (
+              <Box>
+                <Text>
+                  {mark}
+                  {label}
+                </Text>
+                <Input key="alias" value={draft} autoFocus submitLabel="save" onSubmit={() => {}} />
+                <Text dimColor> {EDIT_HELP}</Text>
+              </Box>
+            );
+          }
+          const muted = name === 'style' && mutedStyle;
+          const value = name === 'icon' ? (module.icon ? 'on' : 'off') : module[name];
+          return (
+            <Text dimColor={muted}>
+              {mark}
+              {label}‹ {value} ›
+              {name === 'bar' && <Text dimColor> {barOf(module.bar, 36, 'symbol')}</Text>}
+            </Text>
+          );
+        })}
         <Text dimColor>{rule}</Text>
-        <Text>{FIELD_HELP[current]}</Text>
-        <Text dimColor>{DETAIL_HELP}</Text>
+        <Text>
+          {def.hasAliases && current === 'mode'
+            ? ACCOUNT_MODE_HELP
+            : def.hasIcon && current === 'style' && mutedStyle
+              ? STYLE_UNUSED_HELP
+              : FIELD_HELP[current]}
+        </Text>
+        {def.hasAliases && current === 'mode' && module.mode === 'alias' && !alias && (
+          <Text>{NO_ALIAS_HELP}</Text>
+        )}
+        <Text dimColor>
+          {editing ? EDIT_HELP : current === 'alias' && account.id ? ALIAS_ROW_HELP : DETAIL_HELP}
+        </Text>
         {statusCell(status)}
       </Box>
     );
@@ -82,7 +156,7 @@ export async function drawPane($: EngineInterface, e: Render, bodyColumns: numbe
   const tag = `style: ${config.style} · separator: ${config.separator}`;
   const preview = config.modules
     .filter((m) => m.enabled)
-    .map(exampleOf)
+    .map((m) => exampleOf(m))
     .join(separatorOf(config));
   return (
     <Box flexDirection="column">

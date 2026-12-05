@@ -26,7 +26,7 @@ file first.
 ## 2. Layout
 
 ```
-[Opus 5.5 - high] ¦ ▸ claude-code-statusbar-set... ¦ ◦ master ¦ [███░░░░░░░] 36% ¦ ◊ 98% Σ95% ¦ ▴ 38% ▾1h12m
+[Opus 5.5 - high] ¦ ▸ claude-code-statusline ¦ ◦ master ¦ [███░░░░░░░] 36% ¦ ◊ 98% Σ95% ¦ ▴ 38% ▾1h12m
 └──── identity ──┘   └────────── location ───────────────────┘   └────────── health ─────────┘   └─── quota ──┘
 ```
 
@@ -76,7 +76,7 @@ Three styles, defined by character repertoire, not by look:
 | `quota`                    | `⚡`                | `▴ `       | `5h `      |
 | `reset`                    | `⏳`                | `▾`        | `~`        |
 | `week`                     | `7d `               | `7d `      | `7d `      |
-| `account`                  | `👤 `               | `@`        | (none)     |
+| `account` (icon on only)   | `👤 `               | `▫ `       | (none)     |
 | `ellipsis`                 | `…`                 | `...`      | `...`      |
 | `warn` / `critical` marker | `!` / `💀`          | `!` / `!!` | `!` / `!!` |
 
@@ -151,49 +151,58 @@ for that reason.
 Every module has a **mode** (what it shows) and a **style** (§3.2, how it is
 drawn). Label and description are the exact configurator copy.
 
-| id      | Label          | Description (configurator help line)                                                                                                                                | Modes (first = default)                         | Budget |
-| ------- | -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------- | ------ |
-| model   | Model          | Active model, with reasoning effort when the model reports one.                                                                                                     | `full`, `name`                                  | none   |
-| dir     | Directory      | Current folder. Links to the git remote in terminals that support links.                                                                                            | `name`                                          | 28     |
-| branch  | Git branch     | Checked-out branch, or the short commit when detached. Hidden outside git.                                                                                          | `name`                                          | 24     |
-| context | Context        | How much of the context window is used (or left), measured against the auto-compact point.                                                                          | `bar`, `percent`                                | none   |
-| cache   | Cache hit rate | Share of input tokens served from the prompt cache. Turn = latest response, Σ = whole session. Higher is cheaper and faster.                                        | `both`, `turn`, `session`                       | none   |
-| quota   | Plan quota     | Your plan's rolling 5-hour limit (and optionally the weekly one), used or left, and when it resets. Hidden on API-key billing, where Claude Code reports no limits. | `5h+reset`, `5h`, `5h+7d`, `5h+7d+reset`, `bar` | none   |
-| account | Account        | Active claude-swap account (name before the @). Hidden when claude-swap isn't set up.                                                                               | `name`                                          | 16     |
+| id      | Label          | Description (configurator help line)                                                                                                                                                  | Modes (first = default)                         | Budget              |
+| ------- | -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------- | ------------------- |
+| model   | Model          | Active model, with reasoning effort when the model reports one.                                                                                                                       | `full`, `name`                                  | none                |
+| dir     | Directory      | Current folder. Links to the git remote in terminals that support links.                                                                                                              | `name`                                          | 28                  |
+| branch  | Git branch     | Checked-out branch, or the short commit when detached. Hidden outside git.                                                                                                            | `name`                                          | 24                  |
+| context | Context        | How much of the context window is used (or left), measured against the auto-compact point.                                                                                            | `bar`, `percent`                                | none                |
+| cache   | Cache hit rate | Share of input tokens served from the prompt cache. Turn = latest response, Σ = whole session. Higher is cheaper and faster.                                                          | `both`, `turn`, `session`                       | none                |
+| quota   | Plan quota     | Your plan's rolling 5-hour limit (and optionally the weekly one), used or left, and when it resets. Hidden on API-key billing, where Claude Code reports no limits.                   | `5h+reset`, `5h`, `5h+7d`, `5h+7d+reset`, `bar` | none                |
+| account | Account        | Signed-in Claude account: the email's name part, the full email, an alias you set, or the profile name, optionally with the plan or organization. Hidden without a signed-in account. | `user`, `email`, `alias`, `display`             | 16 (32 for `email`) |
 
 `model` ignores style (its brackets are ASCII in all three).
 
 ### 4.0 Per-module fields
 
-| Field     | Values (first = default)  | Modules                      |
-| --------- | ------------------------- | ---------------------------- |
-| `enabled` | `true`, `false`           | all                          |
-| `mode`    | see table above           | model, context, cache, quota |
-| `style`   | `symbol`, `emoji`, `text` | all but model                |
-| `basis`   | `used`, `left`            | context, quota               |
-| `bar`     | §3.4 charsets             | context, quota               |
+| Field     | Values (first = default)   | Modules                               |
+| --------- | -------------------------- | ------------------------------------- |
+| `enabled` | `true`, `false`            | all                                   |
+| `mode`    | see table above            | model, context, cache, quota, account |
+| `style`   | `symbol`, `emoji`, `text`  | all but model                         |
+| `basis`   | `used`, `left`             | context, quota                        |
+| `bar`     | §3.4 charsets              | context, quota                        |
+| `extra`   | `off`, `plan`, `org`       | account                               |
+| `icon`    | `false`, `true`            | account                               |
+| `aliases` | `{}` (account id to alias) | account                               |
 
 ### 4.1 Examples (symbol / emoji / text)
 
-| id · mode                | symbol                           | emoji                                              | text                           |
-| ------------------------ | -------------------------------- | -------------------------------------------------- | ------------------------------ |
-| model · full             | `[Opus 5.5 - high]`              | same                                               | same                           |
-| model · name             | `[Opus 5.5]`                     | same                                               | same                           |
-| dir                      | `▸ claude-code-statusbar-set...` | `📁 claude-code-statusbar-setti…`                  | `claude-code-statusbar-set...` |
-| branch                   | `◦ master`                       | `🌿 master`                                        | `master`                       |
-| context · bar            | `[███░░░░░░░] 36%`               | `[███░░░░░░░] 36%`, critical `💀 [████████░░] 84%` | `[###.......] 36%`             |
-| context · percent        | `ctx 36%`                        | `🟢 36%`                                           | `ctx 36%`                      |
-| context · percent · left | `ctx 64% left`                   | `🟢 64% left`                                      | `ctx 64% left`                 |
-| cache · both             | `◊ 98% Σ95%`                     | `♻️ 98% Σ95%`                                      | `cache 98% s95%`               |
-| cache · turn             | `◊ 98%`                          | `♻️ 98%`                                           | `cache 98%`                    |
-| cache · session          | `◊ Σ95%`                         | `♻️ Σ95%`                                          | `cache s95%`                   |
-| quota · 5h+reset         | `▴ 38% ▾1h12m`                   | `⚡38% ⏳1h12m`                                    | `5h 38% ~1h12m`                |
-| quota · 5h               | `▴ 38%`                          | `⚡38%`                                            | `5h 38%`                       |
-| quota · 5h+7d            | `▴ 38% 7d 12%`                   | `⚡38% 7d 12%`                                     | `5h 38% 7d 12%`                |
-| quota · 5h+7d+reset      | `▴ 38% ▾1h12m 7d 12%`            | `⚡38% ⏳1h12m 7d 12%`                             | `5h 38% ~1h12m 7d 12%`         |
-| quota · bar              | `▴ [███░░░░░░░] 38% ▾1h12m`      | `⚡[███░░░░░░░] 38% ⏳1h12m`                       | `5h [###.......] 38% ~1h12m`   |
-| quota · 5h+reset · left  | `▴ 62% left ▾1h12m`              | `⚡62% left ⏳1h12m`                               | `5h 62% left ~1h12m`           |
-| account                  | `@clyde`                         | `👤 clyde`                                         | `clyde`                        |
+| id · mode                | symbol                      | emoji                                              | text                         |
+| ------------------------ | --------------------------- | -------------------------------------------------- | ---------------------------- |
+| model · full             | `[Opus 5.5 - high]`         | same                                               | same                         |
+| model · name             | `[Opus 5.5]`                | same                                               | same                         |
+| dir                      | `▸ claude-code-statusline`  | `📁 claude-code-statusline`                        | `claude-code-statusline`     |
+| branch                   | `◦ master`                  | `🌿 master`                                        | `master`                     |
+| context · bar            | `[███░░░░░░░] 36%`          | `[███░░░░░░░] 36%`, critical `💀 [████████░░] 84%` | `[###.......] 36%`           |
+| context · percent        | `ctx 36%`                   | `🟢 36%`                                           | `ctx 36%`                    |
+| context · percent · left | `ctx 64% left`              | `🟢 64% left`                                      | `ctx 64% left`               |
+| cache · both             | `◊ 98% Σ95%`                | `♻️ 98% Σ95%`                                      | `cache 98% s95%`             |
+| cache · turn             | `◊ 98%`                     | `♻️ 98%`                                           | `cache 98%`                  |
+| cache · session          | `◊ Σ95%`                    | `♻️ Σ95%`                                          | `cache s95%`                 |
+| quota · 5h+reset         | `▴ 38% ▾1h12m`              | `⚡38% ⏳1h12m`                                    | `5h 38% ~1h12m`              |
+| quota · 5h               | `▴ 38%`                     | `⚡38%`                                            | `5h 38%`                     |
+| quota · 5h+7d            | `▴ 38% 7d 12%`              | `⚡38% 7d 12%`                                     | `5h 38% 7d 12%`              |
+| quota · 5h+7d+reset      | `▴ 38% ▾1h12m 7d 12%`       | `⚡38% ⏳1h12m 7d 12%`                             | `5h 38% ~1h12m 7d 12%`       |
+| quota · bar              | `▴ [███░░░░░░░] 38% ▾1h12m` | `⚡[███░░░░░░░] 38% ⏳1h12m`                       | `5h [###.......] 38% ~1h12m` |
+| quota · 5h+reset · left  | `▴ 62% left ▾1h12m`         | `⚡62% left ⏳1h12m`                               | `5h 62% left ~1h12m`         |
+| account · user (default) | `clyde`                     | same                                               | same                         |
+| account · email          | `clyde@corp.com`            | same                                               | same                         |
+| account · alias          | `work`                      | same                                               | same                         |
+| account · display        | `Clyde`                     | same                                               | same                         |
+| account · user · plan    | `clyde (Team)`              | same                                               | same                         |
+| account · user · org     | `clyde (Acme)`              | same                                               | same                         |
+| account · user · icon    | `▫ clyde`                   | `👤 clyde`                                         | `clyde`                      |
 
 ### 4.2 Data sources
 
@@ -205,7 +214,7 @@ drawn). Label and description are the exact configurator copy.
 | 5h quota      | `rate_limits.five_hour.used_percentage`, `.resets_at` (epoch s)                              | none. No `rate_limits` object → module hidden; object present but `five_hour` absent (window just reset) → `--` |
 | 7d quota      | `rate_limits.seven_day.*`                                                                    | `--`                                                                                                            |
 | branch        | `git` (as today)                                                                             | none                                                                                                            |
-| account       | claude-swap `sequence.json` (as today)                                                       | none                                                                                                            |
+| account       | none: Claude Code does not send it                                                           | `oauthAccount` in `<CLAUDE_CONFIG_DIR or ~>/.claude.json` (§4.4)                                                |
 
 ### 4.3 Basis: used or left
 
@@ -218,6 +227,32 @@ drawn). Label and description are the exact configurator copy.
 
 Reset countdown format: `42m`, `1h12m`, `2d3h`; `now` once past.
 
+### 4.4 Account
+
+Shows which Claude account is signed in. It reads only Claude Code's own
+`.claude.json` (in `CLAUDE_CONFIG_DIR` when set, else the home directory), field
+`oauthAccount`; no third-party tool is involved. It is read on every render (about 1 ms);
+nothing about the account is written to disk.
+
+- **Name** (`mode`): `user` is the part of `emailAddress` before the `@`;
+  `email` is the whole address; `alias` is `aliases[accountUuid]`; `display`
+  is `displayName`. `alias` and `display` fall back to `user` when empty.
+- **Extra** (`extra`): `plan` turns `organizationType` into a label by
+  dropping a leading `claude_`, replacing `_` with spaces and capitalizing each
+  word (`claude_max` is `Max`). `org` is `organizationName`, treated as absent
+  when it contains the email address (personal accounts get an organization
+  named after the email). An absent extra is left out.
+- **Join**: `<name> (<extra>)`, with the icon and a space first when
+  `icon` is true. The icon is never `@`, so no combination shows two.
+- **Width**: 16 columns, 32 for `email`. The extra is cut first, then the name.
+- **Hidden** when there is no `oauthAccount` with an `emailAddress` (API-key
+  login, or the file is missing or unreadable).
+- **Aliases** are keyed by `accountUuid`, an opaque id, so the config file holds
+  no email address. Aliases are set in the configurator (§5).
+
+The default (`user`, `off`, no icon) shows the email's name part. The module
+is off until the person turns it on.
+
 ## 5. Configurator (`/statusline-config`)
 
 ### Layout
@@ -227,12 +262,12 @@ Reset countdown format: `42m`, `1h12m`, `2d3h`; `now` once past.
  Preview  [Opus 5.5 - high] ¦ ▸ repo ¦ ◦ master ¦ [███░░░░░░░] 36% ¦ ◊ 98% Σ95% ¦ ▴ 38% ▾1h12m
  ──────────────────────────────────────────────────────────────────────────────
  › [x] Model           full              [Opus 5.5 - high]
-   [x] Directory       symbol            ▸ claude-code-statusbar-set...
+   [x] Directory       symbol            ▸ claude-code-statusline
    [x] Git branch      symbol            ◦ master
    [x] Context         bar · symbol      [███░░░░░░░] 36%
    [x] Cache hit rate  both · symbol     ◊ 98% Σ95%
    [x] Plan quota      5h+reset · symbol ▴ 38% ▾1h12m
-   [ ] Account         symbol            @clyde
+   [ ] Account         user · symbol     clyde
  ──────────────────────────────────────────────────────────────────────────────
  Your plan's rolling 5-hour limit (and optionally the weekly one), used or ...
  ↑↓ select  space show/hide  ←→ move  tab mode  enter details  s style  d separator  r reset  esc done
@@ -288,6 +323,44 @@ Space, `s`, `d` and `r` do nothing in the detail view.
   Bar "Characters the progress bar is drawn with."
 - Every change saves at once; esc returns to the list with the cursor on the
   same module.
+
+Account adds an **Alias** row after its fields. Enter edits it in place: the
+row itself becomes a text field, so the configurator stays two levels deep
+(list, detail) and enter keeps one meaning, "act on the selected item". The
+other rows keep their released keys.
+
+```
+ › Alias    work  for clyde              enter edit
+ › Alias    [work▏          ]            enter save · esc cancel
+```
+
+- On the row, the value is the current alias of the account signed in now (its
+  `accountUuid` read from `.claude.json`), or "not set" (muted), followed by
+  `for <name>`, the email's name part, so the person sees which account it is
+  for. Enter turns the row into the field; tab does nothing on this row; esc
+  returns to the list as on any row.
+- In the field, typing, ← and → edit the text, and the preview shows the typed
+  alias as it changes. Enter saves it, trimmed, at most 32 characters with
+  control characters removed, and returns to the row; an empty value removes
+  the alias. Esc returns to the row without saving.
+- The first save of an alias also switches Mode from `user` to `alias` and
+  shows the module if it was hidden, so the alias appears without more steps; a
+  Mode the person chose (`email`, `display`) is kept. The status cell then reads
+  `Saved ✓ · now showing alias`.
+- With Icon off, the Style row is drawn muted and its help line reads "Used
+  only when Icon is on." With Mode `alias` and no alias set, the Mode help line
+  adds "No alias yet: showing the email's name part."
+- Without a signed-in account the row reads "No signed-in account" and enter does
+  nothing.
+- The signed-in account is read again each time the detail view opens and
+  when the focus enters the field, so a switch made elsewhere (claude-swap,
+  `/login`, an edited file) shows up. If the account changed between entering
+  the field and enter, nothing is saved and the status cell reads "Account
+  changed: reopen to set its alias".
+- Help lines: Mode "Which name to show: the email's name part, the full email,
+  your alias or the profile name." · Extra "Add the plan or organization after
+  the name." · Icon "Show an icon before the name." · Alias "A name for this
+  account. Enter to edit; empty clears it."
 
 The command is `/statusline-config`; Claude Code already ships `/statusline`.
 
@@ -345,7 +418,15 @@ Path: `<CLAUDE_CONFIG_DIR or ~/.claude>/statusline-config.json`.
       "basis": "used",
       "bar": "block"
     },
-    { "id": "account", "enabled": false, "style": "symbol" }
+    {
+      "id": "account",
+      "enabled": false,
+      "mode": "user",
+      "style": "symbol",
+      "extra": "off",
+      "icon": false,
+      "aliases": {}
+    }
   ]
 }
 ```
@@ -355,7 +436,8 @@ Path: `<CLAUDE_CONFIG_DIR or ~/.claude>/statusline-config.json`.
 - Normalization: a file that isn't valid JSON, isn't an object, or has no
   `modules` array → the defaults (never a blank line); unknown ids dropped; known ids missing → appended disabled in
   default order; unknown mode/style → the default; duplicate ids → first wins;
-  missing `enabled` → true.
+  missing `enabled` → true; `aliases` keeps only non-empty string values, trimmed
+  and cut to 32 characters.
 - **Migration from v1** (read, rewritten as v2 on the next configurator save):
   `remaining` → `quota` (keeps `enabled`); presets map as
   `model: full|name → mode`; `dir/branch/account: emoji|symbol|text → style`;
@@ -410,10 +492,10 @@ file's contract lives.
 | `lib/modules/context.js`    | Context                                                           | `{mode, style, basis, bar}`                              | Used or left share; severity always from used; gray `--%` when unknown.                                                                                                                                                                                                           |
 | `lib/modules/cache.js`      | Cache                                                             | `{mode, style}`                                          | Turn and/or session hit rate, `!` marker below 50%, gray `--` when unknown. Session uses `prompt_cache.hit_ratio` when the object exists, the transcript scan only when it is absent.                                                                                             |
 | `lib/modules/quota.js`      | Plan quota                                                        | `{mode, style, basis, bar}`                              | `null` without `rate_limits`; gray `--` for an absent window; `left` follows the number, or ends the segment when 7d is shown.                                                                                                                                                    |
-| `lib/modules/account.js`    | Account                                                           | `{style}`                                                | claude-swap account name (never the domain) cut to 16 columns; `null` when claude-swap is not set up. Owns that lookup.                                                                                                                                                           |
+| `lib/modules/account.js`    | Account                                                           | `{mode, style, extra, icon, aliases}`, config dir        | §4.4: name, extra and icon from `.claude.json` `oauthAccount`, cut to the budget; `null` without a signed-in account. Owns that lookup and its cache.                                                                                                                             |
 
 A module is `(data, moduleConfig, ctx) -> string | null`; `null` or `''` means
-nothing to show. `ctx` is `{paint, links, now, cwd, contextUsage}`.
+nothing to show. `ctx` is `{paint, env, links, now, cwd, contextUsage}`.
 
 **Trust.** Input is validated once at each boundary: `statusline.js` parses
 stdin, and `lib/config.js` normalizes the config so every module entry is

@@ -133,7 +133,15 @@ const V2 = {
     { id: 'context', enabled: true, mode: 'bar', style: 'symbol', basis: 'used', bar: 'block' },
     { id: 'cache', enabled: true, mode: 'both', style: 'symbol' },
     { id: 'quota', enabled: true, mode: '5h+reset', style: 'symbol', basis: 'used', bar: 'block' },
-    { id: 'account', enabled: false, style: 'symbol' },
+    {
+      id: 'account',
+      enabled: false,
+      mode: 'user',
+      style: 'symbol',
+      extra: 'off',
+      icon: false,
+      aliases: {},
+    },
   ],
 };
 
@@ -166,7 +174,7 @@ test('opens as a dialog pane with the §5 layout', async ($, on) => {
   expect(rows[1]).toMatch(/\[x\] Directory\s+symbol\s+▸ claude-code-statusline$/);
   expect(rows[3]).toMatch(/\[x\] Context\s+bar · symbol\s+\[███░░░░░░░\] 36%$/);
   expect(rows[5]).toMatch(/\[x\] Plan quota\s+5h\+reset · symbol\s+▴ 38% ▾1h12m$/);
-  expect(rows[6]).toMatch(/\[ \] Account\s+symbol\s+@you$/);
+  expect(rows[6]).toMatch(/\[ \] Account\s+user · symbol\s+clyde$/);
   expect(all).toContain('Active model, with reasoning effort when the model reports one.');
   expect(all).toContain(
     '↑↓ select  space show/hide  ←→ move  tab mode  enter details  s style  d separator  r reset  esc done',
@@ -1026,5 +1034,457 @@ test('i refuses an invalid manifest: nothing written, the reason shown', async (
     true,
   );
   expect(w.writes).toHaveLength(0);
+  await ui.unmount();
+});
+
+const ACCOUNT_FILE = '/cfg/.claude.json';
+const UUID = '11111111-2222-3333-4444-555555555555';
+const signedIn = (account: Record<string, unknown> = {}) =>
+  JSON.stringify({
+    oauthAccount: { emailAddress: 'clyde@corp.com', accountUuid: UUID, ...account },
+    other: 'x'.repeat(2000),
+  });
+
+const toAccountDetail = async ($: Engine) => {
+  await open($);
+  for (let i = 0; i < 6; i++) await press($, 'down');
+  await press($, 'return');
+};
+
+const typeInto = ($: Engine, text: string, kind: 'change' | 'submit' = 'submit') =>
+  $.ui.input({ plugin: 'statusline-config', key: 'alias', text, kind });
+
+test('account detail: Mode, Extra, Icon, Style, then the Alias row, with the spec help lines', async ($, on) => {
+  const w = world(on);
+  w.files.set(ACCOUNT_FILE, signedIn());
+  await toAccountDetail($);
+  const ui = await $.ui.mount(PANE);
+  let all = await textsOf(ui);
+  expect(all).toContain('Status line › Account');
+  expect(all).toContain('Preview clyde');
+  expect(all.some((t) => /^› Mode\s+‹ user ›/.test(t))).toBe(true);
+  expect(all.some((t) => /^ {2}Extra\s+‹ off ›/.test(t))).toBe(true);
+  expect(all.some((t) => /^ {2}Icon\s+‹ off ›/.test(t))).toBe(true);
+  expect(all.some((t) => /^ {2}Style\s+‹ symbol ›/.test(t))).toBe(true);
+  expect(all.some((t) => /^ {2}Alias\s+not set\s+for clyde$/.test(t))).toBe(true);
+  expect(all.some((t) => /Basis|Bar/.test(t))).toBe(false);
+  expect(await ui.findAll({ type: 'Input' })).toHaveLength(0);
+  expect(all).toContain(
+    "Which name to show: the email's name part, the full email, your alias or the profile name.",
+  );
+  expect(all).toContain('↑↓ field  ←→ / tab change  esc back');
+
+  await press($, 'down');
+  expect(await textsOf(ui)).toContain('Add the plan or organization after the name.');
+  await press($, 'down');
+  expect(await textsOf(ui)).toContain('Show an icon before the name.');
+  await press($, 'down');
+  await press($, 'down');
+  all = await textsOf(ui);
+  expect(await ui.findAll({ type: 'Input' })).toHaveLength(0);
+  expect(all.some((t) => /^› Alias\s+not set\s+for clyde\s+enter edit$/.test(t))).toBe(true);
+  expect(all).toContain('A name for this account. Enter to edit; empty clears it.');
+  expect(all).toContain('↑↓ field  enter edit  esc back');
+  expect(w.writes).toHaveLength(0);
+
+  await press($, 'return');
+  expect(await ui.findAll({ type: 'Input' })).toHaveLength(1);
+  expect(await textsOf(ui)).toContain(' enter save · esc cancel');
+  expect(w.writes).toHaveLength(0);
+  await ui.unmount();
+});
+
+test('account detail: the fields step through their values and the preview follows', async ($, on) => {
+  const w = world(on);
+  w.files.set(ACCOUNT_FILE, signedIn());
+  await toAccountDetail($);
+  const ui = await $.ui.mount(PANE);
+  const preview = async () => (await textsOf(ui)).find((t) => t.startsWith('Preview'));
+
+  await press($, 'right');
+  expect(await preview()).toBe('Preview clyde@corp.com');
+  await press($, 'right');
+  expect(await preview()).toBe('Preview clyde');
+  await press($, 'right');
+  expect(await preview()).toBe('Preview Clyde');
+  await press($, 'right');
+  expect(mods(w)[6]).toMatchObject({ mode: 'user' });
+
+  await press($, 'down');
+  await press($, 'right');
+  expect(await preview()).toBe('Preview clyde (Team)');
+  await press($, 'right');
+  expect(await preview()).toBe('Preview clyde (Acme)');
+  await press($, 'left');
+  await press($, 'left');
+  expect(mods(w)[6]).toMatchObject({ extra: 'off' });
+
+  await press($, 'down');
+  await press($, 'right');
+  expect(await preview()).toBe('Preview ▫ clyde');
+  expect((await textsOf(ui)).some((t) => /Icon\s+‹ on ›/.test(t))).toBe(true);
+  await press($, 'down');
+  await press($, 'right');
+  expect(await preview()).toBe('Preview 👤 clyde');
+  await press($, 'right');
+  expect(await preview()).toBe('Preview clyde');
+  await press($, 'tab');
+  expect(mods(w)[6]).toMatchObject({ icon: true, style: 'symbol' });
+  await press($, 'up');
+  await press($, 'tab');
+  expect(mods(w)[6]).toMatchObject({ icon: false });
+  await ui.unmount();
+});
+
+test('account is saved with mode, extra, icon, style and aliases; others keep their fields', async ($, on) => {
+  const w = world(on);
+  w.files.set(ACCOUNT_FILE, signedIn());
+  await toAccountDetail($);
+  await press($, 'right');
+  expect(mods(w)[6]).toEqual({
+    id: 'account',
+    enabled: false,
+    mode: 'email',
+    style: 'symbol',
+    extra: 'off',
+    icon: false,
+    aliases: {},
+  });
+  expect(mods(w)[0]).toEqual({ id: 'model', enabled: true, mode: 'full' });
+});
+
+const toRow = async ($: Engine) => {
+  await toAccountDetail($);
+  for (let i = 0; i < 4; i++) await press($, 'down');
+};
+
+const toAlias = async ($: Engine) => {
+  await toRow($);
+  await press($, 'return');
+};
+
+const inputsOf = async (ui: Awaited<ReturnType<Engine['ui']['mount']>>) =>
+  ui.findAll({ type: 'Input' });
+
+const inputText = async (ui: Awaited<ReturnType<Engine['ui']['mount']>>) =>
+  JSON.stringify((await inputsOf(ui))[0]);
+
+const accountOnly = (account: Record<string, unknown>) =>
+  JSON.stringify({ ...V2, modules: [...V2.modules.slice(0, 6), { id: 'account', ...account }] });
+
+test('alias: enter edits the field; typing then enter saves it, shows the module and switches Mode', async ($, on) => {
+  const w = world(on);
+  w.files.set(ACCOUNT_FILE, signedIn());
+  await toRow($);
+  const ui = await $.ui.mount(PANE);
+  expect(await inputsOf(ui)).toHaveLength(0);
+  await press($, 'return');
+  expect(await inputsOf(ui)).toHaveLength(1);
+
+  await typeInto($, 'wor', 'change');
+  await typeInto($, 'work');
+  expect(mods(w)[6]).toMatchObject({ enabled: true, mode: 'alias', aliases: { [UUID]: 'work' } });
+  expect(await textsOf(ui)).toContain('Saved ✓ · now showing alias');
+  expect(await textsOf(ui)).toContain('Preview work');
+  expect(await inputsOf(ui)).toHaveLength(0);
+  expect((await textsOf(ui)).some((t) => /^› Alias\s+work\s+for clyde\s+enter edit$/.test(t))).toBe(
+    true,
+  );
+  expect(w.files.get(ACCOUNT_FILE)).toBe(signedIn());
+
+  await press($, 'return');
+  await inputsOf(ui);
+  await typeInto($, 'home');
+  await press($, 'up');
+  await press($, 'up');
+  await press($, 'up');
+  await press($, 'up');
+  expect(mods(w)[6]).toMatchObject({ mode: 'alias', aliases: { [UUID]: 'home' } });
+  await ui.unmount();
+});
+
+for (const mode of ['email', 'display']) {
+  test(`alias: the first save keeps the chosen Mode ${mode}`, async ($, on) => {
+    const w = world(on, accountOnly({ mode }));
+    w.files.set(ACCOUNT_FILE, signedIn());
+    await toAlias($);
+    const ui = await $.ui.mount(PANE);
+    await inputsOf(ui);
+    await typeInto($, 'work');
+    expect(mods(w)[6]).toMatchObject({ enabled: true, mode, aliases: { [UUID]: 'work' } });
+    await ui.unmount();
+  });
+}
+
+test('alias: later saves and clearing do not change Mode', async ($, on) => {
+  const w = world(on, accountOnly({ enabled: false, aliases: { [UUID]: 'old' } }));
+  w.files.set(ACCOUNT_FILE, signedIn());
+  await toAlias($);
+  const ui = await $.ui.mount(PANE);
+  await inputsOf(ui);
+  await typeInto($, 'new');
+  expect(mods(w)[6]).toMatchObject({ enabled: false, mode: 'user', aliases: { [UUID]: 'new' } });
+  await press($, 'return');
+  await inputsOf(ui);
+  await typeInto($, '');
+  expect(mods(w)[6]).toMatchObject({ enabled: false, mode: 'user', aliases: {} });
+  await ui.unmount();
+});
+
+test('alias: the field holds the current alias; saved trimmed, 32 characters, no control characters', async ($, on) => {
+  const w = world(on, accountOnly({ aliases: { [UUID]: 'home', other: 'keep' } }));
+  w.files.set(ACCOUNT_FILE, signedIn());
+  await toAlias($);
+  const ui = await $.ui.mount(PANE);
+  await inputsOf(ui);
+  expect(await inputText(ui)).toContain('home');
+  await typeInto($, `  ${'x'.repeat(40)}  `);
+  expect(mods(w)[6]?.aliases).toEqual({ [UUID]: 'x'.repeat(32), other: 'keep' });
+  await press($, 'return');
+  await inputsOf(ui);
+  await typeInto($, ' a\u0007b\u001bc ');
+  expect(mods(w)[6]?.aliases).toEqual({ [UUID]: 'abc', other: 'keep' });
+  await ui.unmount();
+});
+
+test('alias: an empty value removes the alias of this account only', async ($, on) => {
+  const w = world(on, accountOnly({ aliases: { [UUID]: 'home', other: 'keep' } }));
+  w.files.set(ACCOUNT_FILE, signedIn());
+  await toAlias($);
+  const ui = await $.ui.mount(PANE);
+  await inputsOf(ui);
+  await typeInto($, '   ');
+  expect(mods(w)[6]?.aliases).toEqual({ other: 'keep' });
+  expect(await textsOf(ui)).toContain('Saved ✓');
+  await ui.unmount();
+});
+
+{
+  test('alias: esc cancels the field without saving; a second esc goes to the list', async ($, on) => {
+    const w = world(on, accountOnly({ aliases: { [UUID]: 'home' } }));
+    w.files.set(ACCOUNT_FILE, signedIn());
+    await toAlias($);
+    const ui = await $.ui.mount(PANE);
+    await inputsOf(ui);
+    await typeInto($, 'draft', 'change');
+    expect(await press($, 'escape')).toBe(true);
+    expect(await inputsOf(ui)).toHaveLength(0);
+    expect(await textsOf(ui)).toContain('Status line › Account');
+    expect(
+      (await textsOf(ui)).some((t) => /^› Alias\s+home\s+for clyde\s+enter edit$/.test(t)),
+    ).toBe(true);
+    expect(w.writes).toHaveLength(0);
+
+    await press($, 'return');
+    expect(await inputText(ui)).toContain('home');
+    expect(await inputText(ui)).not.toContain('draft');
+    await press($, 'escape');
+    expect(await press($, 'escape')).toBe(true);
+    expect(await textsOf(ui)).not.toContain('Status line › Account');
+    expect(w.writes).toHaveLength(0);
+    await ui.unmount();
+  });
+}
+
+test('alias: on the row tab, arrows and letters do nothing to the alias', async ($, on) => {
+  const w = world(on);
+  w.files.set(ACCOUNT_FILE, signedIn());
+  await toRow($);
+  const ui = await $.ui.mount(PANE);
+  for (const key of ['left', 'right', 'tab', 'space', 's', 'd', 'r', 'i'])
+    expect(await press($, key), key).toBe(true);
+  await press($, 'tab', { shift: true });
+  expect(await press($, 'x')).toBe(false);
+  expect(await inputsOf(ui)).toHaveLength(0);
+  expect(w.writes).toHaveLength(0);
+  await ui.unmount();
+});
+
+const SIGNED_OUT: Array<[string, string | undefined]> = [
+  ['no file', undefined],
+  ['invalid JSON', '{ not json'],
+  ['no oauthAccount', JSON.stringify({})],
+  ['no email address', JSON.stringify({ oauthAccount: { accountUuid: UUID } })],
+  ['no account id', JSON.stringify({ oauthAccount: { emailAddress: 'a@corp.com' } })],
+];
+
+for (const [name, file] of SIGNED_OUT) {
+  test(`alias: without a signed-in account (${name}) the row says so and takes no typing`, async ($, on) => {
+    const w = world(on);
+    if (file !== undefined) w.files.set(ACCOUNT_FILE, file);
+    await toRow($);
+    const ui = await $.ui.mount(PANE);
+    expect((await textsOf(ui)).some((t) => /^› Alias\s+No signed-in account$/.test(t))).toBe(true);
+    expect(await press($, 'return')).toBe(true);
+    expect(await inputsOf(ui)).toHaveLength(0);
+    expect(await textsOf(ui)).toContain('↑↓ field  ←→ / tab change  esc back');
+    expect(await press($, 'return')).toBe(true);
+    expect(w.writes).toHaveLength(0);
+    await ui.unmount();
+  });
+}
+
+test('the account id is read from CLAUDE_CONFIG_DIR, else <home>/.claude.json', async ($, on) => {
+  const w = world(on, undefined, { CLAUDE_CONFIG_DIR: '', USERPROFILE: '/home/u' });
+  w.files.set('/home/u/.claude.json', signedIn());
+  w.files.set('/home/u/.claude/.claude.json', signedIn({ accountUuid: 'wrong' }));
+  await toAlias($);
+  const ui = await $.ui.mount(PANE);
+  await inputsOf(ui);
+  await typeInto($, 'work');
+  await ui.unmount();
+  const written = JSON.parse(w.files.get('/home/u/.claude/statusline-config.json')!) as {
+    modules: Array<{ aliases?: Record<string, string> }>;
+  };
+  expect(written.modules[6]?.aliases).toEqual({ [UUID]: 'work' });
+});
+
+test('switching between two signed-in accounts shows each one its own alias on reopening', async ($, on) => {
+  const other = '99999999-8888-7777-6666-555555555555';
+  const w = world(on, accountOnly({ aliases: { [UUID]: 'work', [other]: 'home' } }));
+  w.files.set(ACCOUNT_FILE, signedIn());
+  await toAccountDetail($);
+  const ui = await $.ui.mount(PANE);
+  const aliasRow = async () => (await textsOf(ui)).find((t) => /^ {2}Alias/.test(t));
+  expect(await aliasRow()).toMatch(/work\s+for clyde$/);
+
+  await press($, 'escape');
+  w.files.set(ACCOUNT_FILE, signedIn({ accountUuid: other, emailAddress: 'dana@corp.com' }));
+  await press($, 'return');
+  expect(await aliasRow()).toMatch(/home\s+for dana$/);
+  for (let i = 0; i < 4; i++) await press($, 'down');
+  await press($, 'return');
+  expect(await inputText(ui)).toContain('home');
+  await press($, 'escape');
+
+  await press($, 'escape');
+  w.files.set(ACCOUNT_FILE, signedIn());
+  await press($, 'return');
+  for (let i = 0; i < 4; i++) await press($, 'down');
+  await press($, 'return');
+  expect(await inputText(ui)).toContain('work');
+  expect(w.writes).toHaveLength(0);
+  await ui.unmount();
+});
+
+test('alias: an account switched since the cursor reached the row is not saved to', async ($, on) => {
+  const w = world(on);
+  w.files.set(ACCOUNT_FILE, signedIn());
+  await toAlias($);
+  const ui = await $.ui.mount(PANE);
+  await inputsOf(ui);
+  w.files.set(ACCOUNT_FILE, signedIn({ accountUuid: 'other-account' }));
+  await typeInto($, 'work');
+  expect(w.writes).toHaveLength(0);
+  expect(await textsOf(ui)).toContain('Account changed: reopen to set its alias');
+  await ui.unmount();
+});
+
+test('alias: the account is read again when the focus enters the field', async ($, on) => {
+  const w = world(on);
+  w.files.set(ACCOUNT_FILE, signedIn());
+  await toRow($);
+  const ui = await $.ui.mount(PANE);
+  w.files.set(ACCOUNT_FILE, '{}');
+  await press($, 'return');
+  expect(await inputsOf(ui)).toHaveLength(0);
+  expect((await textsOf(ui)).some((t) => /^› Alias\s+No signed-in account$/.test(t))).toBe(true);
+  await ui.unmount();
+});
+
+test('alias: the preview shows the typed alias live and falls back to the name part when empty', async ($, on) => {
+  const w = world(on);
+  w.files.set(ACCOUNT_FILE, signedIn());
+  await toAlias($);
+  const ui = await $.ui.mount(PANE);
+  await inputsOf(ui);
+  const preview = async () => (await textsOf(ui)).find((t) => t.startsWith('Preview'));
+  expect(await preview()).toBe('Preview clyde');
+  await typeInto($, 'w', 'change');
+  expect(await preview()).toBe('Preview w');
+  await typeInto($, 'work', 'change');
+  expect(await preview()).toBe('Preview work');
+  await typeInto($, '  ', 'change');
+  expect(await preview()).toBe('Preview clyde');
+  expect(w.writes).toHaveLength(0);
+  await typeInto($, 'wor', 'change');
+  await press($, 'escape');
+  expect(await preview()).toBe('Preview clyde');
+  await ui.unmount();
+});
+
+test('alias: the first save shows "now showing alias"; a later save only Saved', async ($, on) => {
+  const w = world(on);
+  w.files.set(ACCOUNT_FILE, signedIn());
+  await toAlias($);
+  const ui = await $.ui.mount(PANE);
+  await inputsOf(ui);
+  await typeInto($, 'work');
+  expect(await textsOf(ui)).toContain('Saved ✓ · now showing alias');
+  await press($, 'return');
+  await inputsOf(ui);
+  await typeInto($, 'home');
+  expect(await textsOf(ui)).toContain('Saved ✓');
+  expect(await textsOf(ui)).not.toContain('Saved ✓ · now showing alias');
+  await ui.unmount();
+});
+
+test('alias: a first save that keeps Mode email shows plain Saved', async ($, on) => {
+  const w = world(on, accountOnly({ mode: 'email' }));
+  w.files.set(ACCOUNT_FILE, signedIn());
+  await toAlias($);
+  const ui = await $.ui.mount(PANE);
+  await inputsOf(ui);
+  await typeInto($, 'work');
+  expect(await textsOf(ui)).toContain('Saved ✓');
+  await ui.unmount();
+});
+
+test('account detail: Style is muted with Icon off and says it is used only with Icon on', async ($, on) => {
+  const w = world(on, accountOnly({ icon: false }));
+  w.files.set(ACCOUNT_FILE, signedIn());
+  await toAccountDetail($);
+  for (let i = 0; i < 3; i++) await press($, 'down');
+  const ui = await $.ui.mount(PANE);
+  expect(await textsOf(ui)).toContain('Used only when Icon is on.');
+  await press($, 'up');
+  await press($, 'right');
+  expect(w.files.get(CFG)).toContain('"icon": true');
+  await press($, 'down');
+  const all = await textsOf(ui);
+  expect(all).toContain('Characters used: symbol, emoji or plain text.');
+  expect(all).not.toContain('Used only when Icon is on.');
+  await ui.unmount();
+});
+
+test('account detail: Mode alias with no alias set says it shows the name part', async ($, on) => {
+  const note = "No alias yet: showing the email's name part.";
+  const w = world(on, accountOnly({ mode: 'alias' }));
+  w.files.set(ACCOUNT_FILE, signedIn());
+  await toAccountDetail($);
+  const ui = await $.ui.mount(PANE);
+  expect(await textsOf(ui)).toContain(note);
+  await press($, 'right');
+  expect(await textsOf(ui)).not.toContain(note);
+  await ui.unmount();
+});
+
+test('account detail: Mode alias with an alias set has no name-part note', async ($, on) => {
+  const w = world(on, accountOnly({ mode: 'alias', aliases: { [UUID]: 'work' } }));
+  w.files.set(ACCOUNT_FILE, signedIn());
+  await toAccountDetail($);
+  const ui = await $.ui.mount(PANE);
+  expect(await textsOf(ui)).not.toContain("No alias yet: showing the email's name part.");
+  await ui.unmount();
+});
+
+test('alias: enter opens the field even though the test host cannot move the focus ring', async ($, on) => {
+  const w = world(on);
+  w.files.set(ACCOUNT_FILE, signedIn());
+  await toRow($);
+  const ui = await $.ui.mount(PANE);
+  expect(await press($, 'return')).toBe(true);
+  expect(await inputsOf(ui)).toHaveLength(1);
+  expect((await textsOf(ui)).some((t) => /Couldn't edit the alias/.test(t))).toBe(false);
   await ui.unmount();
 });

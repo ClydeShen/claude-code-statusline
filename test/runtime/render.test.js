@@ -32,43 +32,25 @@ const only = (ids, over = {}) => {
 const R = (data, cfg, opts = {}) => render(data, cfg, { now: NOW, env: {}, ...opts });
 const one = (id, mode, style, data = sample(), opts) =>
   R(data, only([id], { [id]: { ...(mode ? { mode } : {}), ...(style ? { style } : {}) } }), opts);
-function withEnv(env, fn) {
-  const saved = {};
-  for (const k of Object.keys(env)) {
-    saved[k] = process.env[k];
-    if (env[k] === undefined) delete process.env[k];
-    else process.env[k] = env[k];
-  }
-  try {
-    return fn();
-  } finally {
-    for (const k of Object.keys(saved)) {
-      if (saved[k] === undefined) delete process.env[k];
-      else process.env[k] = saved[k];
-    }
-  }
-}
 const tmp = (p) => fs.mkdtempSync(path.join(os.tmpdir(), p));
-const emptySwap = () => tmp('sl-noswap-');
+const claudeHome = (account = { emailAddress: 'bob@example.com' }) => {
+  const dir = tmp('sl-home-');
+  fs.writeFileSync(path.join(dir, '.claude.json'), JSON.stringify({ oauthAccount: account }));
+  return dir;
+};
 
 test('every module x mode x style renders a string without throwing (with and without data)', () => {
-  const swap = tmp('sl-swap-');
-  fs.writeFileSync(
-    path.join(swap, 'sequence.json'),
-    JSON.stringify({ activeAccountNumber: '1', accounts: { 1: { email: 'bob@x.io' } } }),
-  );
-  withEnv({ CLAUDE_SWAP_DIR: swap }, () => {
-    for (const meta of MODULE_META) {
-      for (const mode of meta.modes) {
-        for (const style of meta.styles.length ? meta.styles : [undefined]) {
-          for (const data of [sample(), { model: {}, cwd: os.tmpdir() }]) {
-            const out = one(meta.id, mode, style, data);
-            assert.strictEqual(typeof out, 'string', `${meta.id}/${mode}/${style}`);
-          }
+  const env = { CLAUDE_CONFIG_DIR: claudeHome() };
+  for (const meta of MODULE_META) {
+    for (const mode of meta.modes) {
+      for (const style of meta.styles.length ? meta.styles : [undefined]) {
+        for (const data of [sample(), { model: {}, cwd: os.tmpdir() }]) {
+          const out = one(meta.id, mode, style, data, { env });
+          assert.strictEqual(typeof out, 'string', `${meta.id}/${mode}/${style}`);
         }
       }
     }
-  });
+  }
 });
 
 test('§4.1 examples (symbol / emoji / text)', () => {
@@ -97,11 +79,11 @@ test('§4.1 examples (symbol / emoji / text)', () => {
 });
 
 test('separator follows the global style; empty modules leave none', () => {
-  const none = emptySwap();
+  const env = { CLAUDE_CONFIG_DIR: tmp('sl-nohome-') };
   const cfg = only(['model', 'account', 'quota']);
-  const sym = withEnv({ CLAUDE_SWAP_DIR: none }, () => strip(R(sample(), cfg)));
+  const sym = strip(R(sample(), cfg, { env }));
   assert.strictEqual(sym, '[Opus - high] ¦ ▴ 38% ▾1h12m');
-  const txt = withEnv({ CLAUDE_SWAP_DIR: none }, () => strip(R(sample(), applyStyle(cfg, 'text'))));
+  const txt = strip(R(sample(), applyStyle(cfg, 'text'), { env }));
   assert.strictEqual(txt, '[Opus - high] | 5h 38% ~1h12m');
   const sep = R(sample(), only(['model', 'quota']));
   assert.ok(sep.includes('\x1b[2m ¦ \x1b[0m'));

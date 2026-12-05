@@ -15,7 +15,10 @@ export const BARS = {
 } as const;
 export const BAR_NAMES: readonly string[] = Object.keys(BARS);
 
-export type Field = 'mode' | 'style' | 'basis' | 'bar';
+export const EXTRAS: readonly string[] = ['off', 'plan', 'org'];
+const ALIAS_MAX = 32;
+
+export type Field = 'mode' | 'extra' | 'icon' | 'style' | 'basis' | 'bar' | 'alias';
 
 export type ModuleDef = {
   id: ModuleId;
@@ -25,6 +28,9 @@ export type ModuleDef = {
   modes: readonly string[];
   hasStyle: boolean;
   hasBasis: boolean;
+  extras: readonly string[];
+  hasIcon: boolean;
+  hasAliases: boolean;
 };
 
 export const DEFS: readonly ModuleDef[] = [
@@ -36,6 +42,9 @@ export const DEFS: readonly ModuleDef[] = [
     modes: ['full', 'name'],
     hasStyle: false,
     hasBasis: false,
+    extras: [],
+    hasIcon: false,
+    hasAliases: false,
   },
   {
     id: 'dir',
@@ -45,6 +54,9 @@ export const DEFS: readonly ModuleDef[] = [
     modes: ['name'],
     hasStyle: true,
     hasBasis: false,
+    extras: [],
+    hasIcon: false,
+    hasAliases: false,
   },
   {
     id: 'branch',
@@ -54,6 +66,9 @@ export const DEFS: readonly ModuleDef[] = [
     modes: ['name'],
     hasStyle: true,
     hasBasis: false,
+    extras: [],
+    hasIcon: false,
+    hasAliases: false,
   },
   {
     id: 'context',
@@ -64,6 +79,9 @@ export const DEFS: readonly ModuleDef[] = [
     modes: ['bar', 'percent'],
     hasStyle: true,
     hasBasis: true,
+    extras: [],
+    hasIcon: false,
+    hasAliases: false,
   },
   {
     id: 'cache',
@@ -74,6 +92,9 @@ export const DEFS: readonly ModuleDef[] = [
     modes: ['both', 'turn', 'session'],
     hasStyle: true,
     hasBasis: false,
+    extras: [],
+    hasIcon: false,
+    hasAliases: false,
   },
   {
     id: 'quota',
@@ -84,16 +105,22 @@ export const DEFS: readonly ModuleDef[] = [
     modes: ['5h+reset', '5h', '5h+7d', '5h+7d+reset', 'bar'],
     hasStyle: true,
     hasBasis: true,
+    extras: [],
+    hasIcon: false,
+    hasAliases: false,
   },
   {
     id: 'account',
     label: 'Account',
     description:
-      "Active claude-swap account (name before the @). Hidden when claude-swap isn't set up.",
+      "Signed-in Claude account: the email's name part, the full email, an alias you set, or the profile name, optionally with the plan or organization. Hidden without a signed-in account.",
     enabled: false,
-    modes: ['name'],
+    modes: ['user', 'email', 'alias', 'display'],
     hasStyle: true,
     hasBasis: false,
+    extras: EXTRAS,
+    hasIcon: true,
+    hasAliases: true,
   },
 ];
 
@@ -101,14 +128,61 @@ export const defOf = (id: ModuleId): ModuleDef => DEFS.find((d) => d.id === id)!
 
 export const fieldsOf = (def: ModuleDef): Field[] => [
   ...(def.modes.length > 1 ? (['mode'] as const) : []),
+  ...(def.extras.length ? (['extra'] as const) : []),
+  ...(def.hasIcon ? (['icon'] as const) : []),
   ...(def.hasStyle ? (['style'] as const) : []),
   ...(def.hasBasis ? (['basis', 'bar'] as const) : []),
+  ...(def.hasAliases ? (['alias'] as const) : []),
 ];
 
 export const tabField = (def: ModuleDef): Field => (def.modes.length > 1 ? 'mode' : 'style');
 
-const valuesOf = (def: ModuleDef, field: Field): readonly string[] =>
-  field === 'mode' ? def.modes : field === 'style' ? STYLES : field === 'basis' ? BASES : BAR_NAMES;
+type Stepped = Exclude<Field, 'icon' | 'alias'>;
+
+const valuesOf = (def: ModuleDef, field: Stepped): readonly string[] => {
+  switch (field) {
+    case 'mode':
+      return def.modes;
+    case 'extra':
+      return def.extras;
+    case 'style':
+      return STYLES;
+    case 'basis':
+      return BASES;
+    case 'bar':
+      return BAR_NAMES;
+  }
+};
+
+export const aliasOf = (text: string): string =>
+  Array.from(text.replace(/\p{Cc}/gu, '').trim())
+    .slice(0, ALIAS_MAX)
+    .join('')
+    .trim();
+
+function aliasesOf(raw: unknown): Record<string, string> {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return {};
+  const out: Record<string, string> = {};
+  for (const [id, value] of Object.entries(raw)) {
+    const alias = typeof value === 'string' ? aliasOf(value) : '';
+    if (alias) out[id] = alias;
+  }
+  return out;
+}
+
+export type Account = { id: string; name: string };
+export const NO_ACCOUNT: Account = { id: '', name: '' };
+
+export function accountOf(text: string | undefined): Account {
+  try {
+    const a = (JSON.parse(stripBom(text ?? '')) as { oauthAccount?: Raw }).oauthAccount;
+    if (typeof a?.emailAddress !== 'string' || !a.emailAddress) return NO_ACCOUNT;
+    if (typeof a.accountUuid !== 'string' || !a.accountUuid) return NO_ACCOUNT;
+    return { id: a.accountUuid, name: a.emailAddress.split('@')[0]! };
+  } catch {
+    return NO_ACCOUNT;
+  }
+}
 
 type Raw = Record<string, unknown>;
 export type LegacyEnv = { model?: string; asciiBar?: string; account?: string };
@@ -127,6 +201,9 @@ const makeModule = (
   style: isStyle(given.style) ? given.style : inherit,
   basis: given.basis === 'left' ? 'left' : 'used',
   bar: BAR_NAMES.includes(given.bar as string) ? (given.bar as string) : 'block',
+  extra: def.extras.includes(given.extra as string) ? (given.extra as string) : 'off',
+  icon: given.icon === true,
+  aliases: def.hasAliases ? aliasesOf(given.aliases) : {},
 });
 
 export const defaultConfig = (): Config => ({
@@ -213,7 +290,10 @@ export function serialize(config: Config): string {
       enabled: m.enabled,
       ...(def.modes.length > 1 && { mode: m.mode }),
       ...(def.hasStyle && { style: m.style }),
+      ...(def.extras.length && { extra: m.extra }),
+      ...(def.hasIcon && { icon: m.icon }),
       ...(def.hasBasis && { basis: m.basis, bar: m.bar }),
+      ...(def.hasAliases && { aliases: m.aliases }),
     };
   });
   const { style, separator, links } = config;
@@ -234,7 +314,22 @@ export function moveModule(c: Config, from: number, to: number): Config {
   return { ...c, modules };
 }
 
+export function setAlias(c: Config, at: number, accountId: string, text: string): Config {
+  const m = c.modules[at]!;
+  const rest = { ...m.aliases };
+  delete rest[accountId];
+  const alias = aliasOf(text);
+  if (!alias) return withModule(c, at, { aliases: rest });
+  const first = !m.aliases[accountId];
+  return withModule(c, at, {
+    aliases: { ...rest, [accountId]: alias },
+    ...(first && { enabled: true, mode: m.mode === 'user' ? 'alias' : m.mode }),
+  });
+}
+
 export function stepField(c: Config, at: number, field: Field, step: 1 | -1): Config {
+  if (field === 'alias') return c;
+  if (field === 'icon') return withModule(c, at, { icon: !c.modules[at]!.icon });
   const m = c.modules[at]!;
   const values = valuesOf(defOf(m.id), field);
   const next = values[(values.indexOf(m[field]) + step + values.length) % values.length]!;

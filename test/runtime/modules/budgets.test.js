@@ -2,7 +2,6 @@
 const test = require('node:test');
 const assert = require('node:assert');
 const cp = require('child_process');
-const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const {
@@ -29,25 +28,8 @@ const only = (ids, over = {}) => {
 const R = (data, cfg, opts = {}) => render(data, cfg, { now: NOW, env: {}, ...opts });
 const one = (id, mode, style, data = sample(), opts) =>
   R(data, only([id], { [id]: { ...(mode ? { mode } : {}), ...(style ? { style } : {}) } }), opts);
-function withEnv(env, fn) {
-  const saved = {};
-  for (const k of Object.keys(env)) {
-    saved[k] = process.env[k];
-    if (env[k] === undefined) delete process.env[k];
-    else process.env[k] = env[k];
-  }
-  try {
-    return fn();
-  } finally {
-    for (const k of Object.keys(saved)) {
-      if (saved[k] === undefined) delete process.env[k];
-      else process.env[k] = saved[k];
-    }
-  }
-}
-const tmp = (p) => fs.mkdtempSync(path.join(os.tmpdir(), p));
 
-test('dir / branch / account budgets (28 / 24 / 16) per style', () => {
+test('dir / branch budgets (28 / 24) per style', () => {
   const long = 'd'.repeat(40);
   const dirOut = (style) =>
     strip(R({ cwd: path.join(os.tmpdir(), long) }, only(['dir'], { dir: { style } })));
@@ -68,17 +50,4 @@ test('dir / branch / account budgets (28 / 24 / 16) per style', () => {
   } finally {
     cp.execFileSync = real;
   }
-
-  const swap = tmp('sl-swap-');
-  fs.writeFileSync(
-    path.join(swap, 'sequence.json'),
-    JSON.stringify({
-      activeAccountNumber: '1',
-      accounts: { 1: { email: 'a'.repeat(30) + '@x.io' } },
-    }),
-  );
-  const acct = (style) =>
-    withEnv({ CLAUDE_SWAP_DIR: swap }, () => strip(one('account', null, style)));
-  assert.strictEqual(acct('symbol'), '@' + 'a'.repeat(13) + '...');
-  assert.strictEqual(acct('text'), 'a'.repeat(13) + '...');
 });

@@ -1,9 +1,8 @@
 import type { Register } from 'claude-code';
 
-import { handleKey, load } from './configurator/actions';
+import { handleKey, load, PANE, submitAlias, typeAlias } from './configurator/actions';
 import { drawPane } from './configurator/view';
 
-const PANE = 'statusline';
 const PANE_ROWS = 16;
 
 export const register: Register = (on) => {
@@ -35,6 +34,11 @@ export const register: Register = (on) => {
   on('ui.key', { component: 'Pane', requestId: PANE }, async ($, e, next) =>
     (await handleKey($, e)) ? {} : next(e),
   );
+
+  on('ui.input', { element: 'alias' }, async ($, e) => {
+    await (e.kind === 'submit' ? submitAlias($, e.value) : typeAlias($, e.value));
+    return { element: e.element, value: e.value };
+  });
 
   on('ui.render', { component: 'Pane', requestId: PANE }, ($, e) =>
     drawPane($, e, e.props.bodyColumns),

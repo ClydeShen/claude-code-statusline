@@ -20,22 +20,6 @@ const strip = (s) => s.replace(/\x1b\][^\x1b]*\x1b\\/g, '').replace(/\x1b\[[0-9;
 const fixture = require('../fixtures/status.json');
 const sample = (extra = {}) => ({ ...fixture, workspace: { current_dir: ROOT }, ...extra });
 const R = (data, cfg, opts = {}) => render(data, cfg, { now: NOW, env: {}, ...opts });
-function withEnv(env, fn) {
-  const saved = {};
-  for (const k of Object.keys(env)) {
-    saved[k] = process.env[k];
-    if (env[k] === undefined) delete process.env[k];
-    else process.env[k] = env[k];
-  }
-  try {
-    return fn();
-  } finally {
-    for (const k of Object.keys(saved)) {
-      if (saved[k] === undefined) delete process.env[k];
-      else process.env[k] = saved[k];
-    }
-  }
-}
 const tmp = (p) => fs.mkdtempSync(path.join(os.tmpdir(), p));
 
 test('COLORS and GLYPHS tables match the spec', () => {
@@ -65,12 +49,14 @@ test('text style is 7-bit ASCII; no blink anywhere', () => {
     if (m.style) m.style = 'text';
   });
   cfg.style = 'text';
-  const swap = tmp('sl-swap-');
+  const home = tmp('sl-home-');
   fs.writeFileSync(
-    path.join(swap, 'sequence.json'),
-    JSON.stringify({ activeAccountNumber: '1', accounts: { 1: { email: 'bob@x.io' } } }),
+    path.join(home, '.claude.json'),
+    JSON.stringify({ oauthAccount: { emailAddress: 'bob@example.com' } }),
   );
-  const out = withEnv({ CLAUDE_SWAP_DIR: swap }, () => strip(R(sample(), cfg)));
+  cfg.modules.find((m) => m.id === 'account').icon = true;
+  const out = strip(R(sample(), cfg, { env: { CLAUDE_CONFIG_DIR: home } }));
+  assert.ok(out.includes('bob'), out);
   assert.ok(/^[\x20-\x7e]*$/.test(out), out);
   for (const sgr of Object.values(COLORS)) {
     const params = sgr

@@ -84,7 +84,7 @@ no glyph depends on font fallback in a default terminal.
 | `quota`                  | `▴ `        | N     | all        | not Lucida/Ubuntu 0.83 | `↯` only in DejaVu. Weak mnemonic; the `5h` label carries the meaning.                               |
 | `reset`                  | `▾`         | N     | all        | not Lucida/Ubuntu 0.83 | `↻` only in DejaVu. Reads as "counts down".                                                          |
 | `week`                   | `7d `       | ASCII | all        | all                    | unchanged                                                                                            |
-| `account`                | `@`         | Na    | all        | all                    | unchanged                                                                                            |
+| `account` (icon on only) | `▫ `        | N     | all        | not Lucida/Ubuntu 0.83 | Neutral marker, shown only when the icon is on. `@` would double the one in an email.                |
 | `ellipsis`               | `...`       | Na    | all        | all                    | `…` is A. 2 extra cells.                                                                             |
 | `warn` / `critical`      | `!` / `!!`  | Na    | all        | all                    | unchanged                                                                                            |
 
@@ -99,7 +99,7 @@ no glyph depends on font fallback in a default terminal.
 | `reset`    | `↻` | `▾`   | `↻` only in DejaVu         |
 | `ellipsis` | `…` | `...` | EAW A -> Na                |
 
-`dir ▸`, `bar █ ░`, `session Σ`, `account @` are kept. `█` and `Σ` stay EAW-ambiguous because no
+`dir ▸`, `bar █ ░`, `session Σ` are kept; `account` is `▫`, shown only when its icon is on. `█` and `Σ` stay EAW-ambiguous because no
 single-width alternative exists in every font.
 
 ## Bar charsets (DESIGN.md §3.4)
@@ -116,7 +116,7 @@ Same method and font set as above (Y present, - absent).
 | `●`               | 25CF                               | A   | Y        | Y        | -      | Y      | -      | Y         | Y    | dot fill                     |
 | `○`               | 25CB                               | A   | Y        | Y        | Y      | Y      | -      | Y         | Y    | dot empty                    |
 | `▪`               | 25AA                               | N   | Y        | Y        | -      | Y      | -      | Y         | Y    | alt dot fill                 |
-| `▫`               | 25AB                               | N   | Y        | Y        | -      | Y      | -      | Y         | Y    | alt dot empty                |
+| `▫`               | 25AB                               | N   | Y        | Y        | -      | Y      | -      | Y         | Y    | alt dot empty, account icon  |
 | `▰`               | 25B0                               | N   | Y        | -        | -      | Y      | -      | -         | Y    | parallelogram fill           |
 | `▱`               | 25B1                               | N   | Y        | -        | -      | Y      | -      | -         | Y    | parallelogram empty          |
 | `⣀ ⣄ ⣤ ⣦ ⣶ ⣷ ⣿`   | 28C0 28C4 28E4 28E6 28F6 28F7 28FF | N   | Y        | -        | -      | -      | -      | -         | -    | braille                      |

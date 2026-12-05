@@ -46,11 +46,29 @@ const FIXED: Record<string, Record<string, Record<Style, string>>> = {
     turn: { symbol: '◊ 98%', emoji: '♻️ 98%', text: 'cache 98%' },
     session: { symbol: '◊ Σ95%', emoji: '♻️ Σ95%', text: 'cache s95%' },
   },
-  account: { name: { symbol: '@you', emoji: '👤 you', text: 'you' } },
 };
 
-export function exampleOf(m: StatuslineModule): string {
+const ACCOUNT_ICON: Record<Style, string> = { symbol: '▫ ', emoji: '👤 ', text: '' };
+const ACCOUNT_NAME: Record<string, string> = {
+  user: 'clyde',
+  email: 'clyde@corp.com',
+  alias: 'work',
+  display: 'Clyde',
+};
+const ACCOUNT_EXTRA: Record<string, string> = { off: '', plan: 'Team', org: 'Acme' };
+
+export type LiveAccount = { name: string; alias: string };
+
+function accountExample(m: StatuslineModule, live?: LiveAccount): string {
+  const extra = ACCOUNT_EXTRA[m.extra]!;
+  const icon = m.icon ? ACCOUNT_ICON[m.style] : '';
+  const name = live && m.mode === 'alias' ? live.alias || live.name : ACCOUNT_NAME[m.mode];
+  return `${icon}${name}${extra && ` (${extra})`}`;
+}
+
+export function exampleOf(m: StatuslineModule, live?: LiveAccount): string {
   const { style, mode } = m;
+  if (m.id === 'account') return accountExample(m, live);
   const word = m.basis === 'left' ? ' left' : '';
   if (m.id === 'context') {
     const v = m.basis === 'left' ? 64 : 36;
