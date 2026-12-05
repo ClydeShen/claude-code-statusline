@@ -7,8 +7,8 @@ and the pre-push hook run the same command.
 
 Before removing or relaxing a rule, read its reason. If the reason still holds,
 keep the rule. Changing one needs the maintainer's approval in review.
-`test/repo/rule-index.test.js` fails when a configured lint rule or a check
-script is missing from this file.
+`npm run check:rules` fails when a configured lint rule or a check script is
+missing from this file, or a listed check file no longer exists.
 
 ## Checks
 
