@@ -51,6 +51,10 @@ What a program checks is in [docs/RULES.md](docs/RULES.md). These rules are chec
   [docs/RULES.md](docs/RULES.md).
 - **Changelog.** Update [CHANGELOG.md](CHANGELOG.md) under `Unreleased` for
   user-visible changes.
+- **Version bump.** A push that changes `plugins/statusline-config/` for users
+  raises `version` in `plugin.json` and `package.json` and moves `Unreleased`
+  into a release section. Without it, `claude plugin update` reports the plugin
+  as already up to date and users keep the old code.
 
 ## Writing style
 

@@ -7,6 +7,8 @@ versions are tagged.
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-05
+
 ### Added
 
 - The configurator checks the status line's health when it opens (not installed, pointing elsewhere, Node path missing, runtime files differing from the plugin's, an invalid config file, a second copy of the plugin) and shows the first problem; pressing `i` fixes the first four. Runtime files are compared by content, not by version.

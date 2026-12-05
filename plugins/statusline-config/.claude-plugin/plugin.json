@@ -1,6 +1,6 @@
 {
   "name": "statusline-config",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Adds /statusline-config: a keyboard configurator for the status line modules, plus a one-key installer for the status line itself.",
   "author": {
     "name": "Clyde Shen",

@@ -582,7 +582,9 @@ first four the same way: it installs the plugin's runtime and points
 files; nothing is written until a key is pressed.
 
 **Updates.** Neither the plugin nor the runtime makes network requests or
-shows update prompts. Two paths keep an install current:
+shows update prompts. Claude Code updates a plugin only when the `version` in
+`plugin.json` differs from the installed one; new commits under the same
+version are reported as already up to date. Two paths keep an install current:
 
 - **Re-running the install command** updates everything: the runtime files,
   and, when the plugin is already installed, `claude plugin update
