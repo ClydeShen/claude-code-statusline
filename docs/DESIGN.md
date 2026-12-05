@@ -278,8 +278,15 @@ is off until the person turns it on.
   current `sep`. Updates on every key.
 - **Option column**: `mode · style`; a module with one mode shows only the
   style; `model` shows only the mode.
-- **Cursor**: `›` plus bold label. Always visible; the only focus indicator.
-- **Disabled rows**: dim, keep `[ ]`.
+- **Cursor**: `›` in the theme's `suggestion` color (the color Claude Code's
+  own menus mark their selection with, so it follows a light or dark theme), and
+  the whole row bold in the theme's text color, in the list and the detail view.
+  Always visible; the only focus indicator. The row text keeps the text color
+  because `suggestion` on the light theme's white is 4.40:1, under WCAG AA's
+  4.5:1 for text; as a marker, `›` needs 3:1, which every theme meets. Selection
+  never relies on color alone: `›` and bold carry it.
+- **Disabled rows**: dim, keep `[ ]`; the selected row is never dim, so the
+  cursor stays visible on a disabled module or a muted field.
 - **Help line**: the selected module's §4 description.
 - **Status cell**: `Saved ✓` (muted) after a write; `Couldn't save: <reason>`
   (critical color) plus a toast on failure; `Press r again to reset` while armed.

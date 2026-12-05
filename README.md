@@ -97,7 +97,7 @@ $env:STATUSLINE_UNINSTALL = '1'; irm https://raw.githubusercontent.com/ClydeShen
 
 ### Update
 
-Re-run the same install command. It updates the status line files and, if the plugin is already installed, updates the plugin too. If the plugin update fails, the installer prints the command to run. Restart Claude Code after a plugin update for it to take effect.
+Re-run the same install command. It updates the status line files and, if the plugin is already installed, updates the plugin too. If the plugin update fails, the installer prints the command to run. To update only the plugin, run `claude plugin update statusline-config@claude-code-statusline`. Restart Claude Code after a plugin update for it to take effect.
 
 When Claude Code updates the plugin on its own, the plugin also updates the status line files at the start of the next session, without a message. Neither the plugin nor the status line checks the network for updates.
 
@@ -164,23 +164,26 @@ Color is never the only signal. A segment turns orange and gets a `!` as it gets
 
 ## Configure the Claude Code status line
 
-Run `/statusline-config` (from the `statusline-config` plugin) to change modules with live preview. Everything saves as you go.
+Run `/statusline-config` (from the `statusline-config` plugin) to change modules with live preview. Everything saves as you go. Claude Code reruns the status line on its own schedule, so a change shows up the next time it does, usually after the next reply.
 
 ![A terminal panel listing status line modules with checkboxes, and a live preview of the line above the list.](docs/assets/gallery/07-configure.webp)
 
-| Key         | Action                                        |
-| ----------- | --------------------------------------------- |
-| up, down    | Move between modules                          |
-| space       | Show or hide the module                       |
-| left, right | Move the module earlier or later              |
-| tab         | Next mode of the module                       |
-| enter       | Open the module's detail view                 |
-| `s`         | Cycle symbol, emoji and text for every module |
-| `d`         | Cycle the separator                           |
-| `r` twice   | Restore defaults                              |
-| esc         | Close                                         |
+| Key         | Action                                                                    |
+| ----------- | ------------------------------------------------------------------------- |
+| up, down    | Move between modules                                                      |
+| space       | Show or hide the module                                                   |
+| left, right | Move the module earlier or later                                          |
+| tab         | Next mode of the module                                                   |
+| enter       | Open the module's detail view                                             |
+| `s`         | Cycle symbol, emoji and text for every module                             |
+| `d`         | Cycle the separator                                                       |
+| `r` twice   | Restore defaults                                                          |
+| `i`         | Install or repair the status line when the configurator reports a problem |
+| esc         | Close                                                                     |
 
 ![A detail screen for the plan quota module with options for the number basis, bar look and display mode.](docs/assets/gallery/08-details.webp)
+
+In a detail view, up and down pick a field, left, right or tab change it, and esc goes back to the list. The Account detail view also has an Alias row: press enter, type a name for the signed-in account, and press enter to save it. Its preview uses your own account's name, plan and organization.
 
 The configurator edits a plain JSON file. You can edit it by hand too; changes apply on the next refresh, with no restart.
 

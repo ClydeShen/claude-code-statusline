@@ -7,6 +7,10 @@ versions are tagged.
 
 ## [Unreleased]
 
+### Changed
+
+- The configurator marks the selected row with a `›` in the theme's `suggestion` color and the whole row bold in the text color, so the selection is easier to see; the row text keeps the text color to meet WCAG AA contrast on the light theme.
+
 ## [1.1.1] - 2026-12-05
 
 ### Fixed

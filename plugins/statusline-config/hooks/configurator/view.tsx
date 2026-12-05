@@ -30,6 +30,7 @@ const FIELD_HELP: Record<Field, string> = {
 };
 const STYLE_UNUSED_HELP = 'Used only when Icon is on.';
 const NO_ALIAS_HELP = "No alias yet: showing the email's name part.";
+const SELECTED = 'suggestion';
 const ALIAS_ROW_HELP = '↑↓ field  enter edit  esc back';
 const EDIT_HELP = 'enter save · esc cancel';
 const ACCOUNT_MODE_HELP =
@@ -107,8 +108,9 @@ export async function drawPane($: EngineInterface, e: Render, bodyColumns: numbe
         </Text>
         <Text dimColor>{rule}</Text>
         {fieldsOf(def).map((name) => {
-          const mark = name === current ? '› ' : '  ';
-          const label = <Text bold={name === current}>{FIELD_LABEL[name].padEnd(9)}</Text>;
+          const on = name === current;
+          const mark = on ? <Text color={SELECTED}>› </Text> : '  ';
+          const label = <Text bold={on}>{FIELD_LABEL[name].padEnd(9)}</Text>;
           if (name === 'alias') {
             if (!account.id)
               return (
@@ -120,7 +122,7 @@ export async function drawPane($: EngineInterface, e: Render, bodyColumns: numbe
             const note = <Text dimColor> for {account.name}</Text>;
             if (!editing) {
               return (
-                <Text>
+                <Text bold={on}>
                   {mark}
                   {label}
                   {alias ? alias : <Text dimColor>not set</Text>}
@@ -131,7 +133,7 @@ export async function drawPane($: EngineInterface, e: Render, bodyColumns: numbe
             }
             return (
               <Box>
-                <Text>
+                <Text bold={on}>
                   {mark}
                   {label}
                 </Text>
@@ -143,7 +145,7 @@ export async function drawPane($: EngineInterface, e: Render, bodyColumns: numbe
           const muted = name === 'style' && mutedStyle;
           const value = name === 'icon' ? (module.icon ? 'on' : 'off') : module[name];
           return (
-            <Text dimColor={muted}>
+            <Text bold={on} dimColor={muted && !on}>
               {mark}
               {label}‹ {value} ›
               {name === 'bar' && <Text dimColor> {barOf(module.bar, 36, 'symbol')}</Text>}
@@ -189,10 +191,9 @@ export async function drawPane($: EngineInterface, e: Render, bodyColumns: numbe
       {healthText(install) && <Text color="yellow">{healthText(install)}</Text>}
       <Text dimColor>{rule}</Text>
       {config.modules.map((m, i) => (
-        <Text dimColor={!m.enabled}>
-          {i === at ? '› ' : '  '}
-          {m.enabled ? '[x]' : '[ ]'} <Text bold={i === at}>{defOf(m.id).label.padEnd(15)}</Text>{' '}
-          {optionOf(m).padEnd(22)}
+        <Text bold={i === at} dimColor={!m.enabled && i !== at}>
+          {i === at ? <Text color={SELECTED}>› </Text> : '  '}
+          {m.enabled ? '[x]' : '[ ]'} {defOf(m.id).label.padEnd(15)} {optionOf(m).padEnd(22)}
           <Text dimColor>{exampleOf(m)}</Text>
         </Text>
       ))}
