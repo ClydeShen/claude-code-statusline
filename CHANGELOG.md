@@ -7,6 +7,8 @@ versions are tagged.
 
 ## [Unreleased]
 
+## [1.1.1] - 2026-12-05
+
 ### Fixed
 
 - Enter on the Account Alias row now moves the keyboard into the field: the account file is read after the key is answered, so typing no longer lands in the prompt.
