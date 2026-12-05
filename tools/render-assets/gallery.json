@@ -1,6 +1,6 @@
 {
   "brand": {
-    "wordmark": "statusbar",
+    "wordmark": "statusline",
     "tagline": "Cache, quota and context, always in view"
   },
   "images": [
@@ -82,7 +82,7 @@
     },
     {
       "id": "social-preview",
-      "alt": "The statusbar wordmark and tagline above a sample Claude Code status line on a dark background."
+      "alt": "The statusline wordmark and tagline above a sample Claude Code status line on a dark background."
     }
   ]
 }
