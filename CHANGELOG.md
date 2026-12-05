@@ -9,6 +9,7 @@ versions are tagged.
 
 ### Added
 
+- The configurator checks the status line's health when it opens (not installed, pointing elsewhere, Node path missing, runtime files differing from the plugin's, an invalid config file, a second copy of the plugin) and shows the first problem; pressing `i` fixes the first four. Runtime files are compared by content, not by version.
 - Config-driven modules: `~/.claude/statusline-config.json` (config file v2)
   sets order, enablement, mode and style per module; read on every render.
   v1 files are migrated automatically.
@@ -30,9 +31,19 @@ versions are tagged.
 - Test suites (`node --test`), GitHub Actions CI on Linux, macOS and Windows,
   `.gitattributes`, and community files (license, contributing, code of
   conduct, security policy).
+- When Claude Code updates the plugin, the plugin updates the status line files at the start of the next session, without a message and without any network request. It never edits `settings.json`, never downgrades a newer install and skips the update while a second copy of the plugin is loaded.
 
 ### Changed
 
+- Re-running the installers updates an already installed plugin
+  (`claude plugin update`) instead of skipping it; a failure is reported with
+  the manual command and does not stop the install.
+- Uninstall restores or removes `statusLine` only while it still points at this
+  status line, otherwise leaves it and says so, and deletes the settings backup
+  so a later install backs up that day's settings.
+- The installers uninstall any `statusline-config` plugin installed from another
+  marketplace (for example before the repository was renamed), so
+  `/statusline-config` is never registered twice; marketplaces are left alone.
 - The old context-remaining segment is replaced by Plan quota; context is shown
   as a used-share bar relative to the auto-compact point.
 - Installers (`install.sh`, `install.ps1`) are re-runnable and double as the

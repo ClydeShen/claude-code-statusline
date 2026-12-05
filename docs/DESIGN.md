@@ -556,20 +556,72 @@ bash 3.2 compatibility of `install.sh`, plugin-failure tolerance and the
 /statusline-config
 ```
 
-When the configurator opens and `settings.json`'s `statusLine` does not point at
-`<stable dir>/statusline.js`, the list view shows a banner:
-`Status line not installed: press i to install` (or `… is an older version:
-press i to update` when `<stable dir>/VERSION` differs from the plugin's
-version). `i` copies every file listed in the plugin's `runtime/manifest.json` into the stable dir (and removes files the manifest no longer lists), writes
+When the configurator opens, the list view shows the health line below. `i` copies every file listed in the plugin's `runtime/manifest.json` into the stable dir (and removes files the manifest no longer lists), writes
 `VERSION`, backs up and patches `settings.json` exactly like Route 1, then shows
 `Installed ✓. The status line appears on its next refresh`. It never edits
 `settings.json` without that key press. The configurator locates Node the same
 way (`$.process` if available, else asks the person to run Route 1).
 
-**Uninstall.** `install.sh --uninstall` / `install.ps1 -Uninstall`: restore
-`statusLine` from the backup (or remove it if the backup had none), remove the
-context-monitor hook, delete the stable dir, and print the `/plugin uninstall`
-command. The config file is kept unless `--purge` / `-Purge`.
+**Health line.** The list view's banner reports the first problem found, in
+this order, and nothing when all is well (no "OK" line, no toast, no prompt
+outside the configurator):
+
+| Check                                                                     | Banner                                                                  |
+| ------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
+| `statusLine` absent                                                       | `Status line not installed: press i to install`                         |
+| `statusLine` set, but not to `<stable dir>/statusline.js`                 | `Status line points elsewhere: press i to use this one`                 |
+| The Node path in the `statusLine` command no longer exists                | `Node at <path> not found: press i to fix`                              |
+| A manifest file in the stable dir is missing or differs from the plugin's | `Status line files are outdated: press i to update`                     |
+| The config file exists but is not valid JSON or not an object             | `Config file is invalid, defaults in use: any change saves a valid one` |
+| Another `statusline-config` plugin is loaded (engine state `plugins`)     | `Two copies of statusline-config are loaded: see README`                |
+
+"Outdated" compares file contents, not `VERSION`, so a release that forgets to
+bump the version is still detected; `VERSION` is only displayed. `i` fixes the
+first four the same way: it installs the plugin's runtime and points
+`statusLine` at it with the Node the configurator finds. The checks only read
+files; nothing is written until a key is pressed.
+
+**Updates.** Neither the plugin nor the runtime makes network requests or
+shows update prompts. Two paths keep an install current:
+
+- **Re-running the install command** updates everything: the runtime files,
+  and, when the plugin is already installed, `claude plugin update
+statusline-config@claude-code-statusline` (a failure is reported with the
+  manual command, not fatal).
+- **Silent sync.** When Claude Code updates the plugin, the plugin brings the
+  runtime along at the next `session.start`, without a message. It copies every
+  manifest file into the stable dir, writes `VERSION` and removes files the
+  manifest no longer lists, only when all of these hold: `statusLine` points at
+  `<stable dir>/statusline.js`; the runtime is outdated by content (as in the
+  health line); the plugin's version is not lower than `<stable dir>/VERSION`,
+  so a newer install made by the script is never downgraded; and no other
+  `statusline-config` plugin is loaded, so two copies never overwrite each
+  other. It never edits `settings.json`. A failed sync is silent; the health
+  line shows the state when the configurator opens.
+
+**Uninstall.** `install.sh --uninstall` / `install.ps1 -Uninstall` undoes only
+what this project wrote:
+
+- `statusLine` is restored from the backup (or removed if the backup had none)
+  only while it still points at `<stable dir>/statusline.js`. If the person has
+  since set another status line, it is left as it is and the installer says so.
+- The context-monitor hook is removed; other hooks are kept.
+- The stable dir is deleted, and so is the backup, so a later install backs up
+  the settings of that day instead of restoring an old copy on the next
+  uninstall.
+- The `/plugin uninstall` command is printed. The config file is kept unless
+  `--purge` / `-Purge`.
+
+Removing only the plugin (`/plugin uninstall`) removes the configurator, not
+the status line: the runtime and `settings.json` are independent of it. The
+README says so and names `--uninstall` for a full removal. The configurator
+has no uninstall action.
+
+**One copy of the plugin.** The plugin step lists installed plugins and
+uninstalls any `statusline-config@<marketplace>` whose marketplace is not
+`claude-code-statusline`, for example one installed before the repository was
+renamed, and prints each removal, so `/statusline-config` is never registered
+twice. Marketplaces themselves are left alone.
 
 **WSL** is Linux: Claude Code inside WSL reads the WSL home's `~/.claude`, so
 run the bash command inside WSL; a Windows-side install does not apply to it.

@@ -43,7 +43,7 @@ Restart Claude Code afterwards. Both installers need Node.js 22 or newer.
 
 ![Two terminal panes, one running a bash install command and one a PowerShell command, each ending with a rendered status line.](docs/assets/gallery/09-install.webp)
 
-The installer copies the runtime files listed in `plugins/statusline-config/runtime/manifest.json` to `~/.claude/statusline/`, backs up `settings.json` once, points `statusLine` at the script, adds a context-warning hook, and installs the `/statusline-config` plugin if the `claude` CLI is on your PATH. Re-run the same command to update.
+The installer copies the runtime files listed in `plugins/statusline-config/runtime/manifest.json` to `~/.claude/statusline/`, backs up `settings.json` once, points `statusLine` at the script, adds a context-warning hook, and installs the `/statusline-config` plugin if the `claude` CLI is on your PATH.
 
 Running Claude Code inside WSL? Run the bash command inside WSL. A Windows-side install does not apply there.
 
@@ -66,12 +66,12 @@ claude plugin install statusline-config@claude-code-statusline
 
 Flags for `install.sh` (after `bash -s --`) and `install.ps1` (from a clone):
 
-| bash                    | PowerShell             | Effect                                                               |
-| ----------------------- | ---------------------- | -------------------------------------------------------------------- |
-| `--no-plugin`           | `-NoPlugin`            | Skip the plugin step.                                                |
-| `--ref <tag or branch>` | `-Ref <tag or branch>` | Install that git ref instead of `master`.                            |
-| `--uninstall`           | `-Uninstall`           | Restore your previous `statusLine`, remove the hook and the scripts. |
-| `--purge`               | `-Purge`               | Uninstall and also delete `statusline-config.json`.                  |
+| bash                    | PowerShell             | Effect                                                                           |
+| ----------------------- | ---------------------- | -------------------------------------------------------------------------------- |
+| `--no-plugin`           | `-NoPlugin`            | Skip the plugin step.                                                            |
+| `--ref <tag or branch>` | `-Ref <tag or branch>` | Install that git ref instead of `master`.                                        |
+| `--uninstall`           | `-Uninstall`           | Restore your previous `statusLine`, remove the hook, the scripts and the backup. |
+| `--purge`               | `-Purge`               | Uninstall and also delete `statusline-config.json`.                              |
 
 `iex` cannot take arguments, so PowerShell also reads `$env:STATUSLINE_REF`, `$env:STATUSLINE_NO_PLUGIN`, `$env:STATUSLINE_UNINSTALL` and `$env:STATUSLINE_PURGE`. The bash installer reads the same variables. `CLAUDE_CONFIG_DIR` moves the config directory away from `~/.claude`.
 
@@ -91,9 +91,15 @@ curl -fsSL https://raw.githubusercontent.com/ClydeShen/claude-code-statusline/ma
 $env:STATUSLINE_UNINSTALL = '1'; irm https://raw.githubusercontent.com/ClydeShen/claude-code-statusline/master/install.ps1 | iex
 ```
 
-Then remove the plugin inside Claude Code with `/plugin uninstall statusline-config@claude-code-statusline`. Install steps are specified in [docs/DESIGN.md](docs/DESIGN.md) section 7.2.
+`--uninstall` / `-Uninstall` is the full removal. It restores your previous `statusLine` only while it still points at this status line (if you set another one since, it is left alone and the installer says so), removes the hook and the scripts, and deletes the backup. Then remove the configurator inside Claude Code with `/plugin uninstall statusline-config@claude-code-statusline`. That command removes only the configurator: the status line keeps running until you run the uninstaller. Install steps are specified in [docs/DESIGN.md](docs/DESIGN.md) section 7.2.
 
 </details>
+
+### Update
+
+Re-run the same install command. It updates the status line files and, if the plugin is already installed, updates the plugin too. If the plugin update fails, the installer prints the command to run. Restart Claude Code after a plugin update for it to take effect.
+
+When Claude Code updates the plugin on its own, the plugin also updates the status line files at the start of the next session, without a message. Neither the plugin nor the status line checks the network for updates.
 
 ---
 
@@ -286,13 +292,17 @@ No. It uses only Node.js built-ins and has no `npm install` step. It does need N
 
 Claude Code only sends rate-limit data on Pro, Max and Ultra plans. With API-key billing there is nothing to show, so the module hides itself. Right after a window resets it can show `--` until the next response.
 
+### Why does /statusline-config say two copies are loaded?
+
+The health banner reads "Two copies of statusline-config are loaded: see README". A copy from another marketplace, for example one installed before the repository was renamed, is loaded alongside this one. Re-run the install command, which removes other copies, or run `/plugin` and uninstall the one that is not `statusline-config@claude-code-statusline`.
+
 ### Why do I see boxes or odd characters instead of icons?
 
 Your terminal font lacks a glyph. Switch to the `text` style, which is plain ASCII, or install a color emoji font for the `emoji` style. Details are in [docs/FONTS.md](docs/FONTS.md).
 
 ### How do I uninstall it or go back to the default status line?
 
-Run the installer with `--uninstall` (bash) or `-Uninstall` (PowerShell). It restores your previous `statusLine` setting from the backup, removes the hook and deletes the scripts. See the options under [Install](#install-the-claude-code-status-line).
+Run the installer with `--uninstall` (bash) or `-Uninstall` (PowerShell). It restores your previous `statusLine` setting from the backup (unless you have changed it since), removes the hook and deletes the scripts. `/plugin uninstall` alone removes only the configurator; the status line keeps running. See the options under [Install](#install-the-claude-code-status-line).
 
 ### Is the directory link clickable in my terminal?
 

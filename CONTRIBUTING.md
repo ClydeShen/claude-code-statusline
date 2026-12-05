@@ -34,6 +34,8 @@ echo '{"model":{"display_name":"Opus"}}' | node plugins/statusline-config/runtim
 (PowerShell: set `$env:CLAUDE_CONFIG_DIR` to a temp folder and
 `Remove-Item Env:CLAUDE_STATUSLINE_*`.)
 
+To try the configurator from your clone, start a session with `claude --plugin-dir plugins/statusline-config`. If the published plugin is also installed, disable it first (`claude plugin disable statusline-config@claude-code-statusline`) and enable it again afterwards, so only one copy is loaded. While your copy is the only one loaded, it updates your installed status line files to the clone's runtime at session start, as a plugin update would.
+
 ## Making changes
 
 What a program checks is in [docs/RULES.md](docs/RULES.md). These rules are checked in review:
