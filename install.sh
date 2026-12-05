@@ -157,21 +157,48 @@ if (mode === 'manifest') {
   console.log('settings: statusLine + context-monitor hook set');
 } else if (mode === 'uninstall') {
   const [file, stableDir, backup] = args;
+  const entry = fwd(path.join(stableDir, 'statusline.js'));
   if (!fs.existsSync(file)) {
     console.log('settings: none, nothing to restore');
   } else {
     const cfg = readJson(file, 'settings.json');
-    if (fs.existsSync(backup)) {
+    const ours = cfg.statusLine && String(cfg.statusLine.command || '').includes(entry);
+    if (!cfg.statusLine) {
+      console.log('settings: no statusLine set, nothing to restore');
+    } else if (!ours) {
+      console.log('settings: statusLine left unchanged: it points elsewhere, not at ' + entry);
+    } else if (fs.existsSync(backup)) {
       const prev = readJson(backup, 'settings backup');
       if (prev.statusLine) cfg.statusLine = prev.statusLine;
       else delete cfg.statusLine;
       console.log('settings: statusLine restored from backup');
-    } else if (cfg.statusLine && String(cfg.statusLine.command || '').includes(fwd(stableDir))) {
+    } else {
       delete cfg.statusLine;
       console.log('settings: statusLine removed (no backup)');
     }
     dropMonitor(cfg);
     writeJson(file, cfg);
+  }
+  if (fs.existsSync(backup)) {
+    fs.unlinkSync(backup);
+    console.log('removed backup ' + backup);
+  }
+} else if (mode === 'duplicates') {
+  const [listFile, plugin, marketplace] = args;
+  let list = [];
+  try {
+    let raw = fs.readFileSync(listFile, 'utf8');
+    if (raw.charCodeAt(0) === 0xfeff) raw = raw.slice(1);
+    list = JSON.parse(raw);
+  } catch {
+    list = [];
+  }
+  for (const p of Array.isArray(list) ? list : []) {
+    const id = p && typeof p.id === 'string' ? p.id : '';
+    const at = id.indexOf('@');
+    if (at > 0 && id.slice(0, at) === plugin && id.slice(at + 1) !== marketplace) {
+      console.log(id + ' ' + (typeof p.scope === 'string' && p.scope ? p.scope : 'user'));
+    }
   }
 } else {
   fail('unknown mode ' + mode);
@@ -293,8 +320,26 @@ elif command -v claude >/dev/null 2>&1; then
     PLUGIN_NOTE="marketplace add failed"
   fi
   if [ -z "$PLUGIN_NOTE" ]; then
+    DUP_FILE="$(mktemp 2>/dev/null || mktemp -t statusline)"
+    claude plugin list --json </dev/null >"$DUP_FILE" 2>/dev/null || true
+    DUPES="$(run_tool duplicates "$DUP_FILE" "$PLUGIN" "$MARKETPLACE" 2>/dev/null || true)"
+    rm -f "$DUP_FILE"
+    if [ -n "$DUPES" ]; then
+      printf '%s
+' "$DUPES" | while read -r dup_id dup_scope; do
+        if claude plugin uninstall "$dup_id" --scope "$dup_scope" </dev/null >/dev/null 2>&1; then
+          say "removed duplicate plugin $dup_id ($dup_scope)"
+        else
+          say "could not remove duplicate plugin $dup_id ($dup_scope); remove it inside Claude Code: /plugin uninstall $dup_id"
+        fi
+      done
+    fi
     if claude plugin list </dev/null 2>/dev/null | grep -q "$PLUGIN@$MARKETPLACE"; then
-      say "plugin $PLUGIN already installed"
+      if claude plugin update "$PLUGIN@$MARKETPLACE" </dev/null >/dev/null 2>&1; then
+        say "updated plugin $PLUGIN"
+      else
+        say "could not update plugin $PLUGIN; run: claude plugin update $PLUGIN@$MARKETPLACE"
+      fi
       PLUGIN_NOTE="already installed"
     elif claude plugin install "$PLUGIN@$MARKETPLACE" </dev/null >/dev/null 2>&1; then
       say "installed plugin $PLUGIN"
