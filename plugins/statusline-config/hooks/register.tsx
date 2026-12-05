@@ -2,6 +2,7 @@ import type { Register } from 'claude-code';
 
 import { handleKey, load, PANE, submitAlias, typeAlias } from './configurator/actions';
 import { drawPane } from './configurator/view';
+import { syncRuntime } from './installer/install';
 
 const PANE_ROWS = 16;
 
@@ -11,6 +12,7 @@ export const register: Register = (on) => {
       name: 'statusline-config',
       description: 'Configure the status line modules',
     });
+    await syncRuntime($);
     return next(e);
   });
 

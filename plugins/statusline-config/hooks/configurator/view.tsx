@@ -1,6 +1,6 @@
 import type { EngineInterface } from 'claude-code';
 
-import type { Status } from '../../types';
+import type { Health, Status } from '../../types';
 import { readView } from './actions';
 import { aliasOf, defOf, fieldsOf } from './model';
 import type { Field } from './model';
@@ -34,6 +34,25 @@ const ALIAS_ROW_HELP = '↑↓ field  enter edit  esc back';
 const EDIT_HELP = 'enter save · esc cancel';
 const ACCOUNT_MODE_HELP =
   "Which name to show: the email's name part, the full email, your alias or the profile name.";
+
+const healthText = (h: Health): string => {
+  switch (h.kind) {
+    case 'not-installed':
+      return 'Status line not installed: press i to install';
+    case 'elsewhere':
+      return 'Status line points elsewhere: press i to use this one';
+    case 'node-missing':
+      return `Node at ${h.path} not found: press i to fix`;
+    case 'outdated':
+      return 'Status line files are outdated: press i to update';
+    case 'config-invalid':
+      return 'Config file is invalid, defaults in use: any change saves a valid one';
+    case 'duplicate':
+      return 'Two copies of statusline-config are loaded: see README';
+    default:
+      return '';
+  }
+};
 
 type Render = Parameters<EngineInterface['ui']['resolve']>[0];
 
@@ -169,12 +188,7 @@ export async function drawPane($: EngineInterface, e: Render, bodyColumns: numbe
         <Text dimColor>Preview </Text>
         {preview || '(nothing enabled)'}
       </Text>
-      {install === 'missing' && (
-        <Text color="yellow">Status line not installed: press i to install</Text>
-      )}
-      {install === 'outdated' && (
-        <Text color="yellow">Status line is an older version: press i to update</Text>
-      )}
+      {healthText(install) && <Text color="yellow">{healthText(install)}</Text>}
       <Text dimColor>{rule}</Text>
       {config.modules.map((m, i) => (
         <Text dimColor={!m.enabled}>

@@ -22,7 +22,18 @@ export type Config = {
   modules: StatuslineModule[];
 };
 
-export type InstallState = 'ok' | 'missing' | 'outdated' | 'unknown';
+export type Health =
+  | {
+      kind:
+        | 'ok'
+        | 'not-installed'
+        | 'elsewhere'
+        | 'outdated'
+        | 'config-invalid'
+        | 'duplicate'
+        | 'unknown';
+    }
+  | { kind: 'node-missing'; path: string };
 
 export type Status =
   | { kind: 'idle' | 'saved' | 'saved-alias' | 'confirm' | 'installed' | 'account-changed' }
@@ -37,7 +48,7 @@ declare module 'claude-code' {
       detail: number;
       status: Status;
       armedAt: number;
-      install: InstallState;
+      install: Health;
       account: { id: string; name: string };
       editing: boolean;
       draft: string;

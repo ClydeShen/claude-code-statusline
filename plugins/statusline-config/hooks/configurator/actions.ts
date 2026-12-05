@@ -1,7 +1,7 @@
 import { atom, read, update } from 'claude-code';
 import type { EngineInterface, UiFocusResult } from 'claude-code';
 
-import type { Config, InstallState, Status } from '../../types';
+import type { Config, Health, Status } from '../../types';
 import { accountFile, configDir } from '../config-dir';
 import { installState, runInstall } from '../installer/install';
 import type { Account } from './model';
@@ -37,7 +37,7 @@ const status = atom(
 const armedAt = atom({ plugin: 'statusline-config', key: 'armedAt' } as const, 0);
 const install = atom(
   { plugin: 'statusline-config', key: 'install' } as const,
-  'ok' as InstallState,
+  { kind: 'ok' } as Health,
 );
 
 const editing = atom({ plugin: 'statusline-config', key: 'editing' } as const, false);
@@ -76,7 +76,7 @@ export async function load($: EngineInterface): Promise<void> {
     asciiBar: await $.env.get('CLAUDE_STATUSLINE_ASCII_BAR'),
     account: await $.env.get('CLAUDE_STATUSLINE_ACCOUNT'),
   });
-  const state = await installState($).catch((): InstallState => 'unknown');
+  const state = await installState($).catch((): Health => ({ kind: 'unknown' }));
   await update($, config, () => value);
   await update($, cursor, () => 0);
   await update($, detail, () => -1);
@@ -269,7 +269,8 @@ async function listKey(
 async function installFromPlugin($: EngineInterface): Promise<void> {
   const result = await runInstall($);
   if (result.ok) {
-    await update($, install, () => 'ok');
+    const state = await installState($).catch((): Health => ({ kind: 'unknown' }));
+    await update($, install, () => state);
     await say($, { kind: 'installed' });
   } else if ('noNode' in result) {
     await say($, { kind: 'no-node', min: result.noNode });

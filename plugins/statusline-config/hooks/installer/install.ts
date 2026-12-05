@@ -1,6 +1,6 @@
 import type { EngineInterface } from 'claude-code';
 
-import type { InstallState } from '../../types';
+import type { Health } from '../../types';
 import { configDir } from '../config-dir';
 
 type Json = Record<string, unknown>;
@@ -46,15 +46,49 @@ function parseSettings(text: string | undefined): Json | undefined {
   }
 }
 
-export async function installState($: EngineInterface): Promise<InstallState> {
+const slashed = (s: string): string => s.replace(/\\/g, '/');
+
+function nodeOf(command: string): string | undefined {
+  const found = command.trim().match(/^"([^"]*)"|^(\S+)/);
+  const path = slashed(found?.[1] ?? found?.[2] ?? '');
+  return path.includes('/') ? path : undefined;
+}
+
+export async function runtimeOutdated($: EngineInterface, stable: string): Promise<boolean> {
+  const { files } = await readManifest($);
+  for (const file of files) {
+    const shipped = await $.fs.read(`${$.plugin.root}/runtime/${file}`);
+    if ((await readText($, `${stable}/${file}`)) !== shipped) return true;
+  }
+  return false;
+}
+
+async function copies($: EngineInterface): Promise<number> {
+  const { value } = await $.state
+    .get({ plugin: 'engine', key: 'plugins' })
+    .catch(() => ({ value: undefined }));
+  const same = (name: string): boolean => name.split('@')[0] === 'statusline-config';
+  return (value ?? []).filter((p) => same(p.name) && p.state !== 'disabled').length;
+}
+
+export async function installState($: EngineInterface): Promise<Health> {
   const dir = await configDir($);
-  if (!dir) return 'unknown';
+  if (!dir) return { kind: 'unknown' };
+  const stable = `${dir}/statusline`;
   const settings = parseSettings(await readText($, `${dir}/settings.json`)) ?? {};
-  const command = String((settings.statusLine as Json | undefined)?.command ?? '');
-  const entry = `${dir}/statusline/statusline.js`.toLowerCase();
-  if (!command.replace(/\\/g, '/').toLowerCase().includes(entry)) return 'missing';
-  const have = (await readText($, `${dir}/statusline/VERSION`))?.trim();
-  return have === (await pluginVersion($)) ? 'ok' : 'outdated';
+  const line = settings.statusLine as Json | undefined;
+  if (!line) return { kind: 'not-installed' };
+  const command = String(line.command ?? '');
+  if (!slashed(command).toLowerCase().includes(`${stable}/statusline.js`.toLowerCase())) {
+    return { kind: 'elsewhere' };
+  }
+  const node = nodeOf(command);
+  if (node && !(await $.fs.exists(node))) return { kind: 'node-missing', path: node };
+  if (await runtimeOutdated($, stable)) return { kind: 'outdated' };
+  const config = await readText($, `${dir}/statusline-config.json`);
+  if (config !== undefined && !parseSettings(config)) return { kind: 'config-invalid' };
+  if ((await copies($)) > 1) return { kind: 'duplicate' };
+  return { kind: 'ok' };
 }
 
 async function findNode($: EngineInterface, min: number): Promise<string | undefined> {
@@ -89,6 +123,53 @@ async function stale(
   return found;
 }
 
+async function copyRuntime(
+  $: EngineInterface,
+  stable: string,
+  files: string[],
+  sources: string[],
+  version: string,
+): Promise<void> {
+  for (const [i, file] of files.entries()) await $.fs.write(`${stable}/${file}`, sources[i]!);
+  await $.fs.write(`${stable}/VERSION`, `${version}\n`);
+  const old = await stale($, stable, new Set([...files, 'VERSION']));
+  for (const file of old.files) await $.fs.remove(`${stable}/${file}`);
+  for (const sub of old.dirs) await $.fs.remove(`${stable}/${sub}`).catch(() => undefined);
+}
+
+const parts = (v: string): number[] => v.split(/[-+]/)[0]!.split('.').map(Number);
+
+function isLower(a: string, b: string): boolean {
+  const [x, y] = [parts(a), parts(b)];
+  for (let i = 0; i < Math.max(x.length, y.length); i++) {
+    const d = (x[i] ?? 0) - (y[i] ?? 0);
+    if (d !== 0) return d < 0;
+  }
+  return false;
+}
+
+export async function syncRuntime($: EngineInterface): Promise<void> {
+  try {
+    const dir = await configDir($);
+    if (!dir) return;
+    const stable = `${dir}/statusline`;
+    const settings = parseSettings(await readText($, `${dir}/settings.json`)) ?? {};
+    const command = String((settings.statusLine as Json | undefined)?.command ?? '');
+    if (!slashed(command).toLowerCase().includes(`${stable}/statusline.js`.toLowerCase())) return;
+    if (!(await runtimeOutdated($, stable))) return;
+    const version = await pluginVersion($);
+    const have = (await readText($, `${stable}/VERSION`))?.trim();
+    if (have && isLower(version, have)) return;
+    if ((await copies($)) > 1) return;
+    const { files } = await readManifest($);
+    const sources: string[] = [];
+    for (const file of files) sources.push(await $.fs.read(`${$.plugin.root}/runtime/${file}`));
+    await copyRuntime($, stable, files, sources, version);
+  } catch {
+    return;
+  }
+}
+
 export async function runInstall($: EngineInterface): Promise<InstallResult> {
   const dir = await configDir($);
   if (!dir) return { ok: false, reason: 'no home directory' };
@@ -107,11 +188,7 @@ export async function runInstall($: EngineInterface): Promise<InstallResult> {
     const settings = parseSettings(original);
     if (!settings) return { ok: false, reason: 'settings.json is not valid JSON; left untouched' };
 
-    for (const [i, file] of files.entries()) await $.fs.write(`${stable}/${file}`, sources[i]!);
-    await $.fs.write(`${stable}/VERSION`, `${version}\n`);
-    const old = await stale($, stable, new Set([...files, 'VERSION']));
-    for (const file of old.files) await $.fs.remove(`${stable}/${file}`);
-    for (const sub of old.dirs) await $.fs.remove(`${stable}/${sub}`).catch(() => undefined);
+    await copyRuntime($, stable, files, sources, version);
 
     const backup = `${settingsPath}.bak-statusline`;
     if (original !== undefined && !(await $.fs.exists(backup))) {

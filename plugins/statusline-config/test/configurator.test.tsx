@@ -715,52 +715,123 @@ test('an explicit empty modules array stays a real, all-disabled config; links s
 });
 
 const MISSING = 'Status line not installed: press i to install';
-const OLDER = 'Status line is an older version: press i to update';
+const ELSEWHERE = 'Status line points elsewhere: press i to use this one';
+const OUTDATED = 'Status line files are outdated: press i to update';
+const BAD_CONFIG = 'Config file is invalid, defaults in use: any change saves a valid one';
+const TWINS = 'Two copies of statusline-config are loaded: see README';
+const NODE_GONE = 'Node at /usr/bin/node not found: press i to fix';
+const ALL_BANNERS = [MISSING, ELSEWHERE, OUTDATED, BAD_CONFIG, TWINS, NODE_GONE];
 const settingsCmd = '"/usr/bin/node" "/cfg/statusline/statusline.js"';
 
-test('banner: not installed when settings has no statusLine; nothing is written on open', async ($, on) => {
-  const w = world(on);
+function healthy(w: { files: Map<string, string> }, command = settingsCmd) {
+  w.files.set('/cfg/settings.json', JSON.stringify({ statusLine: { type: 'command', command } }));
+  w.files.set('/usr/bin/node', '');
+  for (const f of MANIFEST.files) w.files.set(`/cfg/statusline/${f}`, `// ${f} source\n`);
+}
+
+function twinPlugins(on: On, names: string[]) {
+  on('state.get', { plugin: 'engine', key: 'plugins' }, () => ({
+    value: {
+      value: names.map((name) => ({ name, scope: 'user', state: 'enabled' as const })),
+      version: 1,
+    },
+  }));
+}
+
+const banners = async ($: Engine) => {
   await open($);
   const ui = await $.ui.mount(PANE);
-  expect(await textsOf(ui)).toContain(MISSING);
-  expect(w.writes).toHaveLength(0);
-  await ui.unmount();
-});
-
-test('banner: a statusLine pointing elsewhere counts as not installed', async ($, on) => {
-  const w = world(on);
-  w.files.set(
-    '/cfg/settings.json',
-    JSON.stringify({ statusLine: { type: 'command', command: 'node ~/.claude/statusline.js' } }),
-  );
-  await open($);
-  const ui = await $.ui.mount(PANE);
-  expect(await textsOf(ui)).toContain(MISSING);
-  await ui.unmount();
-});
-
-test('banner: older version when VERSION differs, none when it matches', async ($, on) => {
-  const w = world(on);
-  w.files.set(
-    '/cfg/settings.json',
-    JSON.stringify({ statusLine: { type: 'command', command: settingsCmd } }),
-  );
-  w.files.set('/cfg/statusline/VERSION', '0.9.0\n');
-  await open($);
-  let ui = await $.ui.mount(PANE);
-  expect(await textsOf(ui)).toContain(OLDER);
-  await ui.unmount();
-
-  w.files.set('/cfg/statusline/VERSION', '1.0.0\n');
-  await open($);
-  ui = await $.ui.mount(PANE);
   const all = await textsOf(ui);
-  expect(all).not.toContain(OLDER);
-  expect(all).not.toContain(MISSING);
   await ui.unmount();
+  return all.filter((t) => ALL_BANNERS.includes(t) || t.startsWith('Node at'));
+};
+
+test('health: nothing is shown when every check passes; nothing is written on open', async ($, on) => {
+  const w = world(on);
+  healthy(w);
+  expect(await banners($)).toEqual([]);
+  expect(w.writes).toHaveLength(0);
 });
 
-test('banner: a Windows backslash command in a Windows config dir counts as installed', async ($, on) => {
+test('health: not installed when settings has no statusLine', async ($, on) => {
+  const w = world(on);
+  expect(await banners($)).toEqual([MISSING]);
+  expect(w.writes).toHaveLength(0);
+});
+
+test('health: a statusLine pointing elsewhere', async ($, on) => {
+  const w = world(on);
+  healthy(w, 'node ~/.claude/statusline.js');
+  expect(await banners($)).toEqual([ELSEWHERE]);
+});
+
+test('health: the Node path in the command no longer exists', async ($, on) => {
+  const w = world(on);
+  healthy(w);
+  w.files.delete('/usr/bin/node');
+  expect(await banners($)).toEqual([NODE_GONE]);
+});
+
+test('health: a missing manifest file, or a content change under the same VERSION, is outdated', async ($, on) => {
+  const w = world(on);
+  healthy(w);
+  w.files.set('/cfg/statusline/VERSION', '1.0.0\n');
+  w.files.set('/cfg/statusline/lib/render.js', '// changed\n');
+  expect(await banners($)).toEqual([OUTDATED]);
+  w.files.delete('/cfg/statusline/lib/render.js');
+  expect(await banners($)).toEqual([OUTDATED]);
+});
+
+test('health: VERSION alone does not make files outdated', async ($, on) => {
+  const w = world(on);
+  healthy(w);
+  w.files.set('/cfg/statusline/VERSION', '0.1.0\n');
+  expect(await banners($)).toEqual([]);
+});
+
+test('health: an invalid or non-object config file', async ($, on) => {
+  const w = world(on, '{not json');
+  healthy(w);
+  expect(await banners($)).toEqual([BAD_CONFIG]);
+  w.files.set(CFG, '[1]');
+  expect(await banners($)).toEqual([BAD_CONFIG]);
+  w.files.set(CFG, JSON.stringify(V2));
+  expect(await banners($)).toEqual([]);
+});
+
+test('health: another statusline-config plugin is loaded', async ($, on) => {
+  const w = world(on);
+  healthy(w);
+  twinPlugins(on, ['statusline-config', 'statusline-config@old-market', 'other']);
+  expect(await banners($)).toEqual([TWINS]);
+});
+
+test('health: one copy of the plugin is fine', async ($, on) => {
+  const w = world(on);
+  healthy(w);
+  twinPlugins(on, ['statusline-config', 'other']);
+  expect(await banners($)).toEqual([]);
+});
+
+test('health: the first failing check wins', async ($, on) => {
+  const w = world(on, '{not json');
+  healthy(w, 'node ~/other.js');
+  w.files.delete('/cfg/statusline/lib/render.js');
+  twinPlugins(on, ['statusline-config', 'statusline-config']);
+  expect(await banners($)).toEqual([ELSEWHERE]);
+  healthy(w);
+  w.files.delete('/usr/bin/node');
+  w.files.delete('/cfg/statusline/lib/render.js');
+  expect(await banners($)).toEqual([NODE_GONE]);
+  w.files.set('/usr/bin/node', '');
+  expect(await banners($)).toEqual([OUTDATED]);
+  w.files.set('/cfg/statusline/lib/render.js', '// lib/render.js source\n');
+  expect(await banners($)).toEqual([BAD_CONFIG]);
+  w.files.set(CFG, JSON.stringify(V2));
+  expect(await banners($)).toEqual([TWINS]);
+});
+
+test('health: a Windows backslash command in a Windows config dir passes', async ($, on) => {
   const w = world(on, undefined, { CLAUDE_CONFIG_DIR: 'C:\\Users\\me\\.claude' });
   w.files.set(
     '/Users/me/.claude/settings.json',
@@ -772,13 +843,41 @@ test('banner: a Windows backslash command in a Windows config dir counts as inst
       },
     }),
   );
-  w.files.set('/Users/me/.claude/statusline/VERSION', '1.0.0');
+  w.files.set('/Program Files/nodejs/node.exe', '');
+  for (const f of MANIFEST.files)
+    w.files.set(`/Users/me/.claude/statusline/${f}`, `// ${f} source\n`);
+  expect(await banners($)).toEqual([]);
+});
+
+test('i fixes points-elsewhere, a missing Node and outdated files', async ($, on) => {
+  const w = world(on);
+  healthy(w, 'node ~/other.js');
+  w.files.set('/Program Files/nodejs/node.exe', '');
   await open($);
-  const ui = await $.ui.mount(PANE);
-  const all = await textsOf(ui);
-  expect(all).not.toContain(MISSING);
-  expect(all).not.toContain(OLDER);
+  let ui = await $.ui.mount(PANE);
+  await press($, 'i');
+  expect(await textsOf(ui)).not.toContain(ELSEWHERE);
   await ui.unmount();
+  expect(await banners($)).toEqual([]);
+
+  healthy(w, '"/gone/node" "/cfg/statusline/statusline.js"');
+  expect(await banners($)).toEqual(['Node at /gone/node not found: press i to fix']);
+  await open($);
+  ui = await $.ui.mount(PANE);
+  await press($, 'i');
+  await ui.unmount();
+  expect(await banners($)).toEqual([]);
+  expect(JSON.parse(w.files.get('/cfg/settings.json')!).statusLine.command).toBe(
+    '"C:/Program Files/nodejs/node.exe" "/cfg/statusline/statusline.js"',
+  );
+
+  w.files.set('/cfg/statusline/statusline.js', '// edited\n');
+  expect(await banners($)).toEqual([OUTDATED]);
+  await open($);
+  ui = await $.ui.mount(PANE);
+  await press($, 'i');
+  await ui.unmount();
+  expect(w.files.get('/cfg/statusline/statusline.js')).toBe('// statusline.js source\n');
 });
 
 test('i installs: scripts, VERSION, backup, statusLine and hook, other keys kept', async ($, on) => {
@@ -1001,8 +1100,8 @@ test('a BOM-prefixed settings.json is read for the banner and does not block ins
   );
   await ui.unmount();
 
+  healthy(w);
   w.files.set('/cfg/settings.json', BOM + JSON.stringify({ statusLine: { command: settingsCmd } }));
-  w.files.set('/cfg/statusline/VERSION', '1.0.0');
   await open($);
   const ui2 = await $.ui.mount(PANE);
   expect(await textsOf(ui2)).not.toContain(MISSING);
@@ -1487,4 +1586,83 @@ test('alias: enter opens the field even though the test host cannot move the foc
   expect(await inputsOf(ui)).toHaveLength(1);
   expect((await textsOf(ui)).some((t) => /Couldn't edit the alias/.test(t))).toBe(false);
   await ui.unmount();
+});
+
+async function startSession($: Engine) {
+  await $.session.start({ cwd: '/', surface: 'terminal', isInteractive: true });
+}
+
+function stale(w: { files: Map<string, string> }) {
+  healthy(w);
+  w.files.set('/cfg/statusline/statusline.js', '// old\n');
+  w.files.set('/cfg/statusline/VERSION', '0.9.0\n');
+}
+
+test('sync: all conditions true copies the runtime and VERSION and leaves settings.json alone', async ($, on) => {
+  const w = world(on);
+  stale(w);
+  w.files.set('/cfg/statusline/gone.js', 'old');
+  const settings = w.files.get('/cfg/settings.json');
+  await startSession($);
+  expect(w.files.get('/cfg/statusline/statusline.js')).toBe('// statusline.js source\n');
+  expect(w.files.get('/cfg/statusline/VERSION')).toBe('1.0.0\n');
+  expect(w.files.has('/cfg/statusline/gone.js')).toBe(false);
+  expect(w.files.get('/cfg/settings.json')).toBe(settings);
+  expect(w.writes).not.toContain('/cfg/settings.json');
+});
+
+test('sync: no write when statusLine points elsewhere', async ($, on) => {
+  const w = world(on);
+  stale(w);
+  healthy(w, 'node ~/other.js');
+  w.files.set('/cfg/statusline/statusline.js', '// old\n');
+  await startSession($);
+  expect(w.writes).toHaveLength(0);
+});
+
+test('sync: no write when statusLine is absent', async ($, on) => {
+  const w = world(on);
+  await startSession($);
+  expect(w.writes).toHaveLength(0);
+});
+
+test('sync: no write when the runtime is already current', async ($, on) => {
+  const w = world(on);
+  healthy(w);
+  w.files.set('/cfg/statusline/VERSION', '0.9.0\n');
+  await startSession($);
+  expect(w.writes).toHaveLength(0);
+});
+
+test('sync: a downgrade is refused, an equal or newer plugin version is synced', async ($, on) => {
+  const w = world(on);
+  stale(w);
+  w.files.set('/cfg/statusline/VERSION', '1.0.1\n');
+  await startSession($);
+  expect(w.writes).toHaveLength(0);
+  w.files.set('/cfg/statusline/VERSION', '1.0.0\n');
+  await startSession($);
+  expect(w.files.get('/cfg/statusline/statusline.js')).toBe('// statusline.js source\n');
+});
+
+test('sync: another statusline-config plugin loaded means no sync', async ($, on) => {
+  const w = world(on);
+  stale(w);
+  twinPlugins(on, ['statusline-config', 'statusline-config@old']);
+  await startSession($);
+  expect(w.writes).toHaveLength(0);
+});
+
+test('sync: a failure is silent, with no throw and no toast', async ($, on) => {
+  const w = world(on);
+  stale(w);
+  const toasts: string[] = [];
+  on('ui.toast', (_, e, next) => {
+    toasts.push(JSON.stringify(e));
+    return next(e);
+  });
+  shippedManifest = { files: ['../evil.js'] };
+  await startSession($);
+  expect(toasts).toHaveLength(0);
+  expect(w.writes).toHaveLength(0);
 });
