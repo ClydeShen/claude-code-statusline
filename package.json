@@ -28,7 +28,7 @@
     "check:format": "prettier --check .",
     "check:lint": "eslint . --max-warnings 0 && node .github/scripts/check-lint-severity.js",
     "check:plugin": "claude plugin validate --strict plugins/statusline-config && claude plugin validate --strict . && claude plugin test plugins/statusline-config",
-    "test": "node --test",
+    "test": "node --test --require ./test/helpers/tmp-sandbox.js",
     "format": "prettier --write .",
     "prepare": "git config core.hooksPath .githooks"
   },

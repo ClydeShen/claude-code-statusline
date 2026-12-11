@@ -55,6 +55,11 @@ common Linux/WSL terminal support.
 
 `NO_COLOR` set to any non-empty value → no SGR codes at all (https://no-color.org).
 
+A project slot entry (§4.5) names a color by meaning, mapped onto these tokens
+in `lib/theme.js` `SLOT_COLORS`: `muted` → `fg.muted`, `ok` → `sev.ok`,
+`notice` → `sev.notice`, `warn` → `sev.warn`, `error` → `sev.critical`. Any
+other name leaves the entry in the terminal's own color.
+
 ### 3.2 Styles and glyphs
 
 Three styles, defined by character repertoire, not by look:
@@ -160,8 +165,10 @@ drawn). Label and description are the exact configurator copy.
 | cache   | Cache hit rate | Share of input tokens served from the prompt cache. Turn = latest response, Σ = whole session. Higher is cheaper and faster.                                                          | `both`, `turn`, `session`                       | none                |
 | quota   | Plan quota     | Your plan's rolling 5-hour limit (and optionally the weekly one), used or left, and when it resets. Hidden on API-key billing, where Claude Code reports no limits.                   | `5h+reset`, `5h`, `5h+7d`, `5h+7d+reset`, `bar` | none                |
 | account | Account        | Signed-in Claude account: the email's name part, the full email, an alias you set, or the profile name, optionally with the plan or organization. Hidden without a signed-in account. | `user`, `email`, `alias`, `display`             | 16 (32 for `email`) |
+| slot    | Project slot   | Text your project puts in .claude/statusline.json, one segment per entry. Hidden when the project has none.                                                                           | `project`                                       | 40 per entry        |
 
-`model` ignores style (its brackets are ASCII in all three).
+`model` ignores style (its brackets are ASCII in all three). `slot` has no
+style and no fields: its text is the project's own.
 
 ### 4.0 Per-module fields
 
@@ -169,7 +176,7 @@ drawn). Label and description are the exact configurator copy.
 | --------- | -------------------------- | ------------------------------------- |
 | `enabled` | `true`, `false`            | all                                   |
 | `mode`    | see table above            | model, context, cache, quota, account |
-| `style`   | `symbol`, `emoji`, `text`  | all but model                         |
+| `style`   | `symbol`, `emoji`, `text`  | all but model and slot                |
 | `basis`   | `used`, `left`             | context, quota                        |
 | `bar`     | §3.4 charsets              | context, quota                        |
 | `extra`   | `off`, `plan`, `org`       | account                               |
@@ -203,6 +210,7 @@ drawn). Label and description are the exact configurator copy.
 | account · user · plan    | `clyde (Team)`              | same                                               | same                         |
 | account · user · org     | `clyde (Acme)`              | same                                               | same                         |
 | account · user · icon    | `▫ clyde`                   | `👤 clyde`                                         | `clyde`                      |
+| slot · project           | `10/100`                    | same                                               | same                         |
 
 ### 4.2 Data sources
 
@@ -215,6 +223,7 @@ drawn). Label and description are the exact configurator copy.
 | 7d quota      | `rate_limits.seven_day.*`                                                                    | `--`                                                                                                            |
 | branch        | `git` (as today)                                                                             | none                                                                                                            |
 | account       | none: Claude Code does not send it                                                           | `oauthAccount` in `<CLAUDE_CONFIG_DIR or ~>/.claude.json` (§4.4)                                                |
+| slot          | none: the project writes it                                                                  | `<workspace.project_dir>/.claude/statusline.json` (§4.5)                                                        |
 
 ### 4.3 Basis: used or left
 
@@ -252,6 +261,58 @@ nothing about the account is written to disk.
 
 The default (`user`, `off`, no icon) shows the email's name part. The module
 is off until the person turns it on.
+
+### 4.5 Project slot
+
+A place in the line that a project fills with its own text: task progress, the
+target environment, a build result. The status line only shows it.
+
+**Ownership.** The project owns the text, so the project owns where it is
+stored and how long it lives. The file sits in the project, is written by the
+project (or by `slot.js` on its behalf) and stays until the project changes or
+clears it. The status line reads it and never writes, expires or deletes it,
+so a value survives any break between sessions. Whether the file is committed
+is the project's choice: a fixed label is worth sharing, run-time output is
+worth ignoring in git.
+
+**File.** `<workspace.project_dir>/.claude/statusline.json`. The project root
+is `workspace.project_dir`, the same folder hooks see as
+`$CLAUDE_PROJECT_DIR`, so a `cd` into a subfolder does not lose the slot.
+
+```json
+{
+  "version": 1,
+  "slots": {
+    "tasks": { "text": "10/100", "color": "ok" },
+    "env": { "text": "staging", "color": "warn", "link": "https://ci.example.com" }
+  }
+}
+```
+
+| Field   | Required | Rule                                                                                       |
+| ------- | -------- | ------------------------------------------------------------------------------------------ |
+| `slots` | yes      | Object; one segment per entry, in file order, joined by the separator. Keys are the names. |
+| `text`  | yes      | Control and bidi characters become spaces, whitespace collapses, cut to 40 columns.        |
+| `color` | no       | A §3.1 slot color name; anything else is plain.                                            |
+| `link`  | no       | `http` or `https` only; wraps the text in OSC 8 when `links` is on.                        |
+
+`version` is written as `1`; readers ignore it and every unknown key, so later
+fields can be added without breaking older lines. A missing, unreadable or
+over 64 KiB file, a file without a `slots` object, or an entry without text
+shows nothing for that part; the rest of the line is unaffected.
+
+**Writer.** `<stable dir>/slot.js` edits the file so nobody has to: `set <name>
+<text> [--color c] [--link url]` replaces one entry (a new name goes last),
+`clear <name>` or `clear --all` removes entries and deletes the file once it is
+empty, `list` prints it, `--help` prints usage. The project root is
+`--project`, else `$CLAUDE_PROJECT_DIR`, else the current folder. It prints
+nothing on success, so it is safe in any hook, and refuses to overwrite a file
+it cannot parse. A project updates the slot from its own hooks in
+`.claude/settings.local.json` (or `settings.json` to share them), for example on
+`SessionStart` and `Stop`; it never sets `statusLine`.
+
+The line shows the file as of its last refresh: Claude Code decides when that
+is (§6), so a change made between replies appears after the next one.
 
 ## 5. Configurator (`/statusline-config`)
 
@@ -293,17 +354,17 @@ is off until the person turns it on.
 
 ### Keys
 
-| Key             | Action                                                                                  | Edge              |
-| --------------- | --------------------------------------------------------------------------------------- | ----------------- |
-| ↑ / ↓           | Move the cursor                                                                         | Wraps             |
-| space           | Show or hide the selected module                                                        | none              |
-| ← / →           | Move the module one place earlier / later; cursor follows                               | No-op at the ends |
-| tab / shift+tab | Next / previous **mode** of the selected module (style for single-mode modules)         | Wraps             |
-| enter           | Open the selected module's detail view                                                  | none              |
-| s               | Cycle the global style symbol → emoji → text: sets every module's style; modes are kept | Wraps             |
-| d               | Cycle the separator auto → space → dot                                                  | Wraps             |
-| r               | Arm reset; a second `r` within 3 s restores defaults; any other key disarms             | none              |
-| esc             | Close (everything is already saved)                                                     | none              |
+| Key             | Action                                                                                  | Edge                        |
+| --------------- | --------------------------------------------------------------------------------------- | --------------------------- |
+| ↑ / ↓           | Move the cursor                                                                         | Wraps                       |
+| space           | Show or hide the selected module                                                        | none                        |
+| ← / →           | Move the module one place earlier / later; cursor follows                               | No-op at the ends           |
+| tab / shift+tab | Next / previous **mode** of the selected module (style for single-mode modules)         | Wraps; no-op without fields |
+| enter           | Open the selected module's detail view                                                  | No-op without fields        |
+| s               | Cycle the global style symbol → emoji → text: sets every module's style; modes are kept | Wraps                       |
+| d               | Cycle the separator auto → space → dot                                                  | Wraps                       |
+| r               | Arm reset; a second `r` within 3 s restores defaults; any other key disarms             | none                        |
+| esc             | Close (everything is already saved)                                                     | none                        |
 
 Space, `s`, `d` and `r` do nothing in the detail view.
 
@@ -479,6 +540,11 @@ VS Code), Linux and WSL (any VT-compatible terminal). Node 22 or newer.
 - Output: one line, no trailing newline, UTF-8. Never throw; any error renders
   what it can or nothing. Ignore `EPIPE` on stdout.
 - Width: count emoji as 2 columns when applying budgets.
+- Files between runs: only through `lib/state-files.js`, in one temp folder
+  with a 7-day, 500-file bound, so nothing grows without limit. Session state
+  is a cache: losing it costs at most one repeated warning or one transcript
+  rescan. `slot.js` is the one other writer, and only of the project's own
+  slot file.
 
 ### 7.2 Install (one command per platform)
 
@@ -491,15 +557,17 @@ file's contract lives.
 | File                        | Job                                                               | Accepts                                                  | Guarantees                                                                                                                                                                                                                                                                        |
 | --------------------------- | ----------------------------------------------------------------- | -------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `statusline.js`             | Entry and public API                                              | status JSON on stdin (3 s timeout)                       | One line on stdout or nothing; a BOM is stripped; bad input prints nothing; EPIPE ignored. Exported `render` normalizes the config it is given, once.                                                                                                                             |
-| `context-monitor.js`        | Entry of the PostToolUse hook                                     | hook JSON on stdin                                       | Warns when the context bridge file says remaining is low; silent otherwise.                                                                                                                                                                                                       |
+| `context-monitor.js`        | Entry of the PostToolUse hook                                     | hook JSON on stdin                                       | Warns when the context bridge file says remaining is low; silent otherwise. Its debounce lives in the `ctx-warned` state file.                                                                                                                                                    |
+| `slot.js`                   | Entry of the project slot writer (§4.5)                           | a command and options on argv                            | Edits only `<project>/.claude/statusline.json`, atomically; silent on success; exit 1 on a file it cannot parse (left untouched), 2 on bad usage.                                                                                                                                 |
 | `lib/config.js`             | Config location, loading, v1 migration, legacy env, normalization | Anything `JSON.parse` returns, or no file                | The canonical v2 shape: known ids only, no duplicates, `mode` when the module has several, `style`/`basis`/`bar` when it has them, every value from the catalogue. A config without a `modules` array becomes the defaults. Read synchronously on every run, so edits apply live. |
 | `lib/catalog.js`            | The module list and the values each field accepts                 | nothing                                                  | Pure data.                                                                                                                                                                                                                                                                        |
 | `lib/theme.js`              | Colors, styles, glyphs, separators, severity markup, `applyStyle` | a style in `STYLES`, a token in the tables               | Pure. `paint` emits no SGR when `NO_COLOR` is non-empty. `applyStyle` keeps modes, bases and bars and returns an unknown style's config unchanged.                                                                                                                                |
 | `lib/bars.js`               | Bar charsets and drawing                                          | 0..100 (clamped) or `null`, a charset, a style           | Always `[` + 10 cells + `]`. Braille uses integer arithmetic (`floor(value * 6 / 10)` steps) so no float drift. Symbol charsets fall back to `ascii` under `text`.                                                                                                                |
 | `lib/text.js`               | BOM, display width, truncation, countdown                         | strings and numbers                                      | Pure; emoji count 2 columns, VS16/ZWJ/combining 0; truncation keeps the ellipsis inside the budget.                                                                                                                                                                               |
-| `lib/context-usage.js`      | Context usage from stdin and the hook's bridge file               | the parsed stdin object                                  | `null` without a remaining percentage, else `{used, remaining}` with `used` in 0..100. The bridge write is best-effort and reports success as a boolean.                                                                                                                          |
+| `lib/context-usage.js`      | Context usage from stdin and the hook's bridge file               | the parsed stdin object                                  | `null` without a remaining percentage, else `{used, remaining}` with `used` in 0..100. The bridge is the `ctx` state file; its write is best-effort and reports success as a boolean.                                                                                             |
+| `lib/state-files.js`        | The only place the runtime keeps files between runs               | a kind, a session id, a JSON value                       | Files live in `<os temp>/claude-statusline/` as `<kind>-<session>.json`, written atomically; an empty or path-like session id is refused. Every write prunes at most once a day: files untouched for 7 days go, then the oldest beyond 500. Never throws.                         |
 | `lib/git.js`                | One git invocation                                                | a directory and an argument array                        | No shell, no console window on Windows, 1 s timeout, stderr discarded; throws when git is missing or fails.                                                                                                                                                                       |
-| `lib/cache-stats.js`        | Prompt-cache hit rates                                            | the stdin object                                         | `{rate, read, creation, input}`; `rate` is `null` when unknown. Session scans cache their offset in the temp dir and never throw.                                                                                                                                                 |
+| `lib/cache-stats.js`        | Prompt-cache hit rates                                            | the stdin object                                         | `{rate, read, creation, input}`; `rate` is `null` when unknown. Session scans keep their offset in the `cache-stats` state file and never throw.                                                                                                                                  |
 | `lib/render.js`             | Composes the line                                                 | stdin object, a normalized config, optional `{env, now}` | Enabled modules in order, joined by the separator; empty segments leave no separator; the only place a throwing module is isolated (its segment is omitted).                                                                                                                      |
 | `lib/modules/model.js`      | Model                                                             | `{mode}`                                                 | Bracketed name, plus effort in `full` mode when reported.                                                                                                                                                                                                                         |
 | `lib/modules/directory.js`  | Directory                                                         | `{style}`, cwd, links                                    | Name cut to 28 columns, linked (OSC 8) to the `origin` URL when links are on. Owns the remote lookup.                                                                                                                                                                             |
@@ -508,9 +576,11 @@ file's contract lives.
 | `lib/modules/cache.js`      | Cache                                                             | `{mode, style}`                                          | Turn and/or session hit rate, `!` marker below 50%, gray `--` when unknown. Session uses `prompt_cache.hit_ratio` when the object exists, the transcript scan only when it is absent.                                                                                             |
 | `lib/modules/quota.js`      | Plan quota                                                        | `{mode, style, basis, bar}`                              | `null` without `rate_limits`; gray `--` for an absent window; `left` follows the number, or ends the segment when 7d is shown.                                                                                                                                                    |
 | `lib/modules/account.js`    | Account                                                           | `{mode, style, extra, icon, aliases}`, config dir        | §4.4: name, extra and icon from `.claude.json` `oauthAccount`, cut to the budget; `null` without a signed-in account. Owns that lookup and its cache.                                                                                                                             |
+| `lib/modules/slot.js`       | Project slot                                                      | project dir, style, separator, links                     | §4.5: one cleaned, cut, optionally colored and linked segment per valid entry, joined by the separator; `null` when none. Reads, never writes.                                                                                                                                    |
 
 A module is `(data, moduleConfig, ctx) -> string | null`; `null` or `''` means
-nothing to show. `ctx` is `{paint, env, links, now, cwd, contextUsage}`.
+nothing to show. `ctx` is `{paint, env, links, style, separator, now, cwd,
+projectDir, contextUsage}`; `separator` is already painted.
 
 **Trust.** Input is validated once at each boundary: `statusline.js` parses
 stdin, and `lib/config.js` normalizes the config so every module entry is
@@ -545,7 +615,7 @@ context-monitor hook without duplicating it → if the `claude` CLI is on PATH:
 `claude plugin marketplace add ClydeShen/claude-code-statusline` (or the
 clone path) and `claude plugin install statusline-config@claude-code-statusline`,
 skipping either when already present; otherwise print the two `/plugin`
-commands → render a sample line through the installed script as a smoke test →
+commands → render a sample line (no session id, so no state file) through the installed script as a smoke test →
 print "restart Claude Code" and how to open `/statusline-config`.
 Re-running updates in place. Flags: `--no-plugin` / `-NoPlugin`,
 `--ref <tag>` / `-Ref <tag>`.
@@ -623,6 +693,7 @@ what this project wrote:
   only while it still points at `<stable dir>/statusline.js`. If the person has
   since set another status line, it is left as it is and the installer says so.
 - The context-monitor hook is removed; other hooks are kept.
+- The state folder `<os temp>/claude-statusline` is deleted.
 - The stable dir is deleted, and so is the backup, so a later install backs up
   the settings of that day instead of restoring an old copy on the next
   uninstall.

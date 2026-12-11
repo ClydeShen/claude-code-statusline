@@ -76,6 +76,17 @@ export default String.raw`{
       "extras": ["off", "plan", "org"],
       "hasIcon": true,
       "hasAliases": true
+    },
+    {
+      "id": "slot",
+      "label": "Project slot",
+      "description": "Text your project puts in .claude/statusline.json, one segment per entry. Hidden when the project has none.",
+      "modes": ["project"],
+      "hasStyle": false,
+      "hasBasis": false,
+      "extras": [],
+      "hasIcon": false,
+      "hasAliases": false
     }
   ],
   "cases": [
@@ -133,6 +144,10 @@ export default String.raw`{
             "extra": "off",
             "icon": false,
             "aliases": {}
+          },
+          {
+            "id": "slot",
+            "enabled": false
           }
         ]
       }
@@ -191,6 +206,10 @@ export default String.raw`{
             "extra": "off",
             "icon": false,
             "aliases": {}
+          },
+          {
+            "id": "slot",
+            "enabled": false
           }
         ]
       }
@@ -249,6 +268,10 @@ export default String.raw`{
             "extra": "off",
             "icon": false,
             "aliases": {}
+          },
+          {
+            "id": "slot",
+            "enabled": false
           }
         ]
       }
@@ -307,6 +330,10 @@ export default String.raw`{
             "extra": "off",
             "icon": false,
             "aliases": {}
+          },
+          {
+            "id": "slot",
+            "enabled": false
           }
         ]
       }
@@ -365,6 +392,10 @@ export default String.raw`{
             "extra": "off",
             "icon": false,
             "aliases": {}
+          },
+          {
+            "id": "slot",
+            "enabled": false
           }
         ]
       }
@@ -423,6 +454,10 @@ export default String.raw`{
             "extra": "off",
             "icon": false,
             "aliases": {}
+          },
+          {
+            "id": "slot",
+            "enabled": false
           }
         ]
       }
@@ -481,6 +516,10 @@ export default String.raw`{
             "extra": "off",
             "icon": false,
             "aliases": {}
+          },
+          {
+            "id": "slot",
+            "enabled": false
           }
         ]
       }
@@ -539,6 +578,10 @@ export default String.raw`{
             "extra": "off",
             "icon": false,
             "aliases": {}
+          },
+          {
+            "id": "slot",
+            "enabled": false
           }
         ]
       }
@@ -597,6 +640,10 @@ export default String.raw`{
             "extra": "off",
             "icon": false,
             "aliases": {}
+          },
+          {
+            "id": "slot",
+            "enabled": false
           }
         ]
       }
@@ -655,6 +702,10 @@ export default String.raw`{
             "extra": "off",
             "icon": false,
             "aliases": {}
+          },
+          {
+            "id": "slot",
+            "enabled": false
           }
         ]
       }
@@ -713,6 +764,10 @@ export default String.raw`{
             "extra": "off",
             "icon": false,
             "aliases": {}
+          },
+          {
+            "id": "slot",
+            "enabled": false
           }
         ]
       }
@@ -771,6 +826,10 @@ export default String.raw`{
             "extra": "off",
             "icon": false,
             "aliases": {}
+          },
+          {
+            "id": "slot",
+            "enabled": false
           }
         ]
       }
@@ -829,6 +888,10 @@ export default String.raw`{
             "extra": "off",
             "icon": false,
             "aliases": {}
+          },
+          {
+            "id": "slot",
+            "enabled": false
           }
         ]
       }
@@ -887,6 +950,10 @@ export default String.raw`{
             "enabled": false,
             "mode": "both",
             "style": "symbol"
+          },
+          {
+            "id": "slot",
+            "enabled": false
           }
         ]
       }
@@ -945,6 +1012,10 @@ export default String.raw`{
             "extra": "off",
             "icon": false,
             "aliases": {}
+          },
+          {
+            "id": "slot",
+            "enabled": false
           }
         ]
       }
@@ -1003,6 +1074,10 @@ export default String.raw`{
             "extra": "off",
             "icon": false,
             "aliases": {}
+          },
+          {
+            "id": "slot",
+            "enabled": false
           }
         ]
       }
@@ -1061,6 +1136,10 @@ export default String.raw`{
             "style": "symbol",
             "basis": "used",
             "bar": "block"
+          },
+          {
+            "id": "slot",
+            "enabled": false
           }
         ]
       }
@@ -1119,6 +1198,10 @@ export default String.raw`{
             "style": "symbol",
             "basis": "used",
             "bar": "block"
+          },
+          {
+            "id": "slot",
+            "enabled": false
           }
         ]
       }
@@ -1177,6 +1260,10 @@ export default String.raw`{
             "style": "symbol",
             "basis": "used",
             "bar": "block"
+          },
+          {
+            "id": "slot",
+            "enabled": false
           }
         ]
       }
@@ -1238,6 +1325,10 @@ export default String.raw`{
             "extra": "off",
             "icon": false,
             "aliases": {}
+          },
+          {
+            "id": "slot",
+            "enabled": false
           }
         ]
       }
@@ -1299,6 +1390,10 @@ export default String.raw`{
             "extra": "off",
             "icon": false,
             "aliases": {}
+          },
+          {
+            "id": "slot",
+            "enabled": false
           }
         ]
       }
@@ -1360,6 +1455,10 @@ export default String.raw`{
             "extra": "off",
             "icon": false,
             "aliases": {}
+          },
+          {
+            "id": "slot",
+            "enabled": false
           }
         ]
       }
@@ -1421,6 +1520,10 @@ export default String.raw`{
             "extra": "off",
             "icon": false,
             "aliases": {}
+          },
+          {
+            "id": "slot",
+            "enabled": false
           }
         ]
       }
@@ -1482,6 +1585,10 @@ export default String.raw`{
             "extra": "off",
             "icon": false,
             "aliases": {}
+          },
+          {
+            "id": "slot",
+            "enabled": false
           }
         ]
       }
@@ -1543,6 +1650,10 @@ export default String.raw`{
             "extra": "off",
             "icon": false,
             "aliases": {}
+          },
+          {
+            "id": "slot",
+            "enabled": false
           }
         ]
       }
@@ -1604,6 +1715,10 @@ export default String.raw`{
             "extra": "off",
             "icon": false,
             "aliases": {}
+          },
+          {
+            "id": "slot",
+            "enabled": false
           }
         ]
       }
@@ -1665,6 +1780,10 @@ export default String.raw`{
             "extra": "off",
             "icon": false,
             "aliases": {}
+          },
+          {
+            "id": "slot",
+            "enabled": false
           }
         ]
       }
@@ -1726,6 +1845,10 @@ export default String.raw`{
             "extra": "off",
             "icon": false,
             "aliases": {}
+          },
+          {
+            "id": "slot",
+            "enabled": false
           }
         ]
       }
@@ -1787,6 +1910,10 @@ export default String.raw`{
             "extra": "off",
             "icon": false,
             "aliases": {}
+          },
+          {
+            "id": "slot",
+            "enabled": false
           }
         ]
       }
@@ -1848,6 +1975,10 @@ export default String.raw`{
             "extra": "off",
             "icon": false,
             "aliases": {}
+          },
+          {
+            "id": "slot",
+            "enabled": false
           }
         ]
       }
@@ -1909,6 +2040,10 @@ export default String.raw`{
             "extra": "off",
             "icon": false,
             "aliases": {}
+          },
+          {
+            "id": "slot",
+            "enabled": false
           }
         ]
       }
@@ -1970,6 +2105,10 @@ export default String.raw`{
             "extra": "off",
             "icon": false,
             "aliases": {}
+          },
+          {
+            "id": "slot",
+            "enabled": false
           }
         ]
       }
@@ -2031,6 +2170,10 @@ export default String.raw`{
             "enabled": false,
             "mode": "both",
             "style": "symbol"
+          },
+          {
+            "id": "slot",
+            "enabled": false
           }
         ]
       }
@@ -2092,6 +2235,10 @@ export default String.raw`{
             "extra": "off",
             "icon": false,
             "aliases": {}
+          },
+          {
+            "id": "slot",
+            "enabled": false
           }
         ]
       }
@@ -2153,6 +2300,10 @@ export default String.raw`{
             "extra": "off",
             "icon": false,
             "aliases": {}
+          },
+          {
+            "id": "slot",
+            "enabled": false
           }
         ]
       }
@@ -2214,6 +2365,10 @@ export default String.raw`{
             "style": "symbol",
             "basis": "used",
             "bar": "block"
+          },
+          {
+            "id": "slot",
+            "enabled": false
           }
         ]
       }
@@ -2275,6 +2430,10 @@ export default String.raw`{
             "style": "symbol",
             "basis": "used",
             "bar": "block"
+          },
+          {
+            "id": "slot",
+            "enabled": false
           }
         ]
       }
@@ -2336,6 +2495,10 @@ export default String.raw`{
             "style": "symbol",
             "basis": "used",
             "bar": "block"
+          },
+          {
+            "id": "slot",
+            "enabled": false
           }
         ]
       }
@@ -2396,6 +2559,10 @@ export default String.raw`{
             "extra": "off",
             "icon": false,
             "aliases": {}
+          },
+          {
+            "id": "slot",
+            "enabled": false
           }
         ]
       }
@@ -2456,6 +2623,10 @@ export default String.raw`{
             "extra": "off",
             "icon": false,
             "aliases": {}
+          },
+          {
+            "id": "slot",
+            "enabled": false
           }
         ]
       }
@@ -2516,6 +2687,10 @@ export default String.raw`{
             "extra": "off",
             "icon": false,
             "aliases": {}
+          },
+          {
+            "id": "slot",
+            "enabled": false
           }
         ]
       }
@@ -2576,6 +2751,10 @@ export default String.raw`{
             "extra": "off",
             "icon": false,
             "aliases": {}
+          },
+          {
+            "id": "slot",
+            "enabled": false
           }
         ]
       }
@@ -2636,6 +2815,10 @@ export default String.raw`{
             "extra": "off",
             "icon": false,
             "aliases": {}
+          },
+          {
+            "id": "slot",
+            "enabled": false
           }
         ]
       }
@@ -2696,6 +2879,10 @@ export default String.raw`{
             "extra": "off",
             "icon": false,
             "aliases": {}
+          },
+          {
+            "id": "slot",
+            "enabled": false
           }
         ]
       }
@@ -2756,6 +2943,10 @@ export default String.raw`{
             "extra": "off",
             "icon": false,
             "aliases": {}
+          },
+          {
+            "id": "slot",
+            "enabled": false
           }
         ]
       }
@@ -2816,6 +3007,10 @@ export default String.raw`{
             "extra": "off",
             "icon": false,
             "aliases": {}
+          },
+          {
+            "id": "slot",
+            "enabled": false
           }
         ]
       }
@@ -2876,6 +3071,10 @@ export default String.raw`{
             "extra": "off",
             "icon": false,
             "aliases": {}
+          },
+          {
+            "id": "slot",
+            "enabled": false
           }
         ]
       }
@@ -2936,6 +3135,10 @@ export default String.raw`{
             "extra": "off",
             "icon": false,
             "aliases": {}
+          },
+          {
+            "id": "slot",
+            "enabled": false
           }
         ]
       }
@@ -2996,6 +3199,10 @@ export default String.raw`{
             "extra": "off",
             "icon": false,
             "aliases": {}
+          },
+          {
+            "id": "slot",
+            "enabled": false
           }
         ]
       }
@@ -3056,6 +3263,10 @@ export default String.raw`{
             "extra": "off",
             "icon": false,
             "aliases": {}
+          },
+          {
+            "id": "slot",
+            "enabled": false
           }
         ]
       }
@@ -3116,6 +3327,10 @@ export default String.raw`{
             "extra": "off",
             "icon": false,
             "aliases": {}
+          },
+          {
+            "id": "slot",
+            "enabled": false
           }
         ]
       }
@@ -3176,6 +3391,10 @@ export default String.raw`{
             "enabled": false,
             "mode": "both",
             "style": "symbol"
+          },
+          {
+            "id": "slot",
+            "enabled": false
           }
         ]
       }
@@ -3236,6 +3455,10 @@ export default String.raw`{
             "extra": "off",
             "icon": false,
             "aliases": {}
+          },
+          {
+            "id": "slot",
+            "enabled": false
           }
         ]
       }
@@ -3296,6 +3519,10 @@ export default String.raw`{
             "extra": "off",
             "icon": false,
             "aliases": {}
+          },
+          {
+            "id": "slot",
+            "enabled": false
           }
         ]
       }
@@ -3356,6 +3583,10 @@ export default String.raw`{
             "style": "symbol",
             "basis": "used",
             "bar": "block"
+          },
+          {
+            "id": "slot",
+            "enabled": false
           }
         ]
       }
@@ -3416,6 +3647,10 @@ export default String.raw`{
             "style": "symbol",
             "basis": "used",
             "bar": "block"
+          },
+          {
+            "id": "slot",
+            "enabled": false
           }
         ]
       }
@@ -3476,6 +3711,72 @@ export default String.raw`{
             "style": "symbol",
             "basis": "used",
             "bar": "block"
+          },
+          {
+            "id": "slot",
+            "enabled": false
+          }
+        ]
+      }
+    },
+    {
+      "text": "{\"version\":2,\"modules\":[{\"id\":\"slot\",\"enabled\":true},{\"id\":\"model\",\"enabled\":true,\"mode\":\"name\"}]}",
+      "env": {},
+      "expected": {
+        "version": 2,
+        "style": "symbol",
+        "separator": "auto",
+        "links": true,
+        "modules": [
+          {
+            "id": "slot",
+            "enabled": true
+          },
+          {
+            "id": "model",
+            "enabled": true,
+            "mode": "name"
+          },
+          {
+            "id": "dir",
+            "enabled": false,
+            "style": "symbol"
+          },
+          {
+            "id": "branch",
+            "enabled": false,
+            "style": "symbol"
+          },
+          {
+            "id": "context",
+            "enabled": false,
+            "mode": "bar",
+            "style": "symbol",
+            "basis": "used",
+            "bar": "block"
+          },
+          {
+            "id": "cache",
+            "enabled": false,
+            "mode": "both",
+            "style": "symbol"
+          },
+          {
+            "id": "quota",
+            "enabled": false,
+            "mode": "5h+reset",
+            "style": "symbol",
+            "basis": "used",
+            "bar": "block"
+          },
+          {
+            "id": "account",
+            "enabled": false,
+            "mode": "user",
+            "style": "symbol",
+            "extra": "off",
+            "icon": false,
+            "aliases": {}
           }
         ]
       }

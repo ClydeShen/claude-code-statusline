@@ -1,15 +1,14 @@
 'use strict';
 const { MS_PER_SECOND, stripBom } = require('./lib/text.js');
-
-const fs = require('fs');
-const os = require('os');
-const path = require('path');
+const { readState, writeState } = require('./lib/state-files.js');
+const { BRIDGE_KIND } = require('./lib/context-usage.js');
 
 const WARN_AT_REMAINING_PCT = 35;
 const CRITICAL_AT_REMAINING_PCT = 25;
 const STDIN_TIMEOUT_MS = 10000;
 const STALE_SECONDS = 60;
 const DEBOUNCE_CALLS = 5;
+const WARNED_KIND = 'ctx-warned';
 
 let input = '';
 const stdinTimeout = setTimeout(() => process.exit(0), STDIN_TIMEOUT_MS);
@@ -38,12 +37,7 @@ function readHookInput(text) {
 
 function run(data) {
   const sessionId = data.session_id;
-  if (!sessionId || /[/\\]|\.\./.test(sessionId)) return process.exit(0);
-
-  const metricsPath = path.join(os.tmpdir(), `claude-ctx-${sessionId}.json`);
-  if (!fs.existsSync(metricsPath)) return process.exit(0);
-
-  const metrics = readBridge(metricsPath);
+  const metrics = readState(BRIDGE_KIND, sessionId);
   if (!metrics) return process.exit(0);
 
   const now = Math.floor(Date.now() / MS_PER_SECOND);
@@ -56,26 +50,8 @@ function run(data) {
   checkAndWarn(sessionId, remaining, usedPct);
 }
 
-function readBridge(metricsPath) {
-  try {
-    return JSON.parse(fs.readFileSync(metricsPath, 'utf8'));
-  } catch {
-    return null;
-  }
-}
-
-function readWarnData(warnPath) {
-  if (!fs.existsSync(warnPath)) return null;
-  try {
-    return JSON.parse(fs.readFileSync(warnPath, 'utf8'));
-  } catch {
-    return null;
-  }
-}
-
 function checkAndWarn(sessionId, remaining, usedPct) {
-  const warnPath = path.join(os.tmpdir(), `claude-ctx-${sessionId}-warned.json`);
-  const saved = readWarnData(warnPath);
+  const saved = readState(WARNED_KIND, sessionId);
   const firstWarn = saved === null;
   const warnData = saved ?? { callsSinceWarn: 0, lastLevel: null };
 
@@ -86,13 +62,13 @@ function checkAndWarn(sessionId, remaining, usedPct) {
   const severityJump = currentLevel === 'critical' && warnData.lastLevel === 'warning';
 
   if (!firstWarn && warnData.callsSinceWarn < DEBOUNCE_CALLS && !severityJump) {
-    fs.writeFileSync(warnPath, JSON.stringify(warnData));
+    writeState(WARNED_KIND, sessionId, warnData);
     return process.exit(0);
   }
 
   warnData.callsSinceWarn = 0;
   warnData.lastLevel = currentLevel;
-  fs.writeFileSync(warnPath, JSON.stringify(warnData));
+  writeState(WARNED_KIND, sessionId, warnData);
 
   const message = isCritical
     ? `CONTEXT CRITICAL: Context usage at ${usedPct}% (remaining: ${remaining.toFixed(0)}%). Context is nearly exhausted. Inform the user immediately and recommend running /compact before continuing. Do not start new tasks.`

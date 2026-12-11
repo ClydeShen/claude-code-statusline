@@ -190,6 +190,11 @@ if (mode === 'manifest') {
     fs.unlinkSync(backup);
     console.log('removed backup ' + backup);
   }
+  const stateDir = path.join(require('os').tmpdir(), 'claude-statusline');
+  if (fs.existsSync(stateDir)) {
+    fs.rmSync(stateDir, { recursive: true, force: true });
+    console.log('removed state ' + stateDir);
+  }
 } else if (mode === 'duplicates') {
   const [listFile, plugin, marketplace] = args;
   let list = [];
@@ -297,7 +302,7 @@ try {
     }
     New-Item -ItemType Directory -Force -Path $StableDir | Out-Null
     Invoke-Tool sync $RuntimeSrc $StableDir $PluginJson
-    $Sample = '{"model":{"display_name":"Opus"},"workspace":{"current_dir":"."},"session_id":"install-smoke","context_window":{"remaining_percentage":62,"total_tokens":1000000}}'
+    $Sample = '{"model":{"display_name":"Opus"},"workspace":{"current_dir":"."},"context_window":{"remaining_percentage":62,"total_tokens":1000000}}'
     $Entry = Join-Path $StableDir 'statusline.js'
     $psi = New-Object Diagnostics.ProcessStartInfo
     $psi.FileName = $NodeCmd.Source

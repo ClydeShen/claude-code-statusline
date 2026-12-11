@@ -31,6 +31,7 @@ test('MODULE_META matches the section 4 catalogue', () => {
     cache: ['mode', 'style'],
     quota: ['mode', 'style', 'basis', 'bar'],
     account: ['mode', 'extra', 'icon', 'style'],
+    slot: [],
   });
   assert.deepStrictEqual(MODULE_META.find((m) => m.id === 'model').styles, []);
   assert.deepStrictEqual(MODULE_META.find((m) => m.id === 'cache').styles, STYLES);

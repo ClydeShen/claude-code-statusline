@@ -177,6 +177,22 @@ for (const sh of shells) {
     });
   });
 
+  test(`${sh.name}: install leaves no state files, uninstall removes the state folder`, () => {
+    withSandbox({}, (sb) => {
+      const tmp = path.join(sb.home, 'tmp');
+      fs.mkdirSync(tmp);
+      const env = { ...noPlugin(sb), TMPDIR: tmp, TEMP: tmp, TMP: tmp };
+      assert.strictEqual(sh.run(env, []).status, 0);
+      assert.deepStrictEqual(fs.readdirSync(tmp), [], 'the smoke test writes no state');
+      const state = path.join(tmp, 'claude-statusline');
+      fs.mkdirSync(state);
+      fs.writeFileSync(path.join(state, 'ctx-s1.json'), '{}');
+      const r = sh.run(env, ['--uninstall']);
+      assert.strictEqual(r.status, 0, r.out);
+      assert.ok(!fs.existsSync(state), r.out);
+    });
+  });
+
   test(`${sh.name}: a statusline-config from another marketplace is uninstalled and reported`, () => {
     const state = {
       marketplaces: ['claude-code-statusline', 'old-market'],

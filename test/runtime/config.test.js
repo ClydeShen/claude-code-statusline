@@ -39,7 +39,7 @@ test('DEFAULT_CONFIG matches §6 and is stable under normalization', () => {
   assert.deepStrictEqual(normalizeConfig(DEFAULT_CONFIG), DEFAULT_CONFIG);
   assert.deepStrictEqual(
     DEFAULT_CONFIG.modules.map((m) => m.id),
-    ['model', 'dir', 'branch', 'context', 'cache', 'quota', 'account'],
+    ['model', 'dir', 'branch', 'context', 'cache', 'quota', 'account', 'slot'],
   );
 });
 
@@ -73,7 +73,7 @@ test('normalization: unknown ids dropped, duplicates first-wins, missing appende
   });
   assert.deepStrictEqual(
     cfg.modules.slice(2).map((m) => m.id),
-    ['model', 'dir', 'branch', 'context', 'account'],
+    ['model', 'dir', 'branch', 'context', 'account', 'slot'],
   );
   assert.ok(cfg.modules.slice(2).every((m) => m.enabled === false));
   assert.strictEqual(cfg.modules.filter((m) => m.id === 'quota').length, 1);
@@ -94,7 +94,7 @@ test('v1 migration table', () => {
   );
   assert.deepStrictEqual(
     ms.map((m) => m.id),
-    ['model', 'dir', 'branch', 'context', 'cache', 'quota', 'account'],
+    ['model', 'dir', 'branch', 'context', 'cache', 'quota', 'account', 'slot'],
   );
   assert.strictEqual(get(ms, 'model').mode, 'name');
   assert.strictEqual(get(ms, 'dir').style, 'text');
@@ -240,7 +240,9 @@ test('default modules inherit a top-level style when `modules` is absent', () =>
   const cfg = normalizeConfig({ style: 'emoji', separator: 'space' });
   assert.strictEqual(cfg.style, 'emoji');
   assert.strictEqual(cfg.separator, 'space');
-  for (const m of cfg.modules) if (m.id !== 'model') assert.strictEqual(m.style, 'emoji', m.id);
+  for (const m of cfg.modules) {
+    if (m.id !== 'model' && m.id !== 'slot') assert.strictEqual(m.style, 'emoji', m.id);
+  }
   withEnv(
     {
       CLAUDE_STATUSLINE_MODEL: undefined,

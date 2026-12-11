@@ -101,6 +101,20 @@ const MODULE_META = [
     aliases: true,
     fields: ['mode', 'extra', 'icon', 'style'],
   },
+  {
+    id: 'slot',
+    label: 'Project slot',
+    description:
+      'Text your project puts in .claude/statusline.json, one segment per entry. Hidden when the project has none.',
+    modes: ['project'],
+    styles: [],
+    bases: [],
+    bars: [],
+    extras: [],
+    icon: false,
+    aliases: false,
+    fields: [],
+  },
 ];
 
 const META_BY_ID = Object.fromEntries(MODULE_META.map((m) => [m.id, m]));

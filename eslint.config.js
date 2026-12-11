@@ -73,12 +73,30 @@ const JSON_PARSE_SYNTAX = {
   message: 'JSON.parse belongs in a boundary file (see eslint.config.js BOUNDARY_FILES).',
 };
 
+const STATE_MESSAGE =
+  'Files the runtime writes go through lib/state-files.js (temp state) or slot.js (the project slot file).';
+const STATE_SYNTAX = [
+  {
+    selector: "MemberExpression[object.name='os'][property.name='tmpdir']",
+    message: STATE_MESSAGE,
+  },
+  {
+    selector:
+      "MemberExpression[object.name='fs'][property.name=/^(write|append|rename|unlink|rm|mkdir|copyFile|cp|utimes|truncate|symlink|link)/]",
+    message: STATE_MESSAGE,
+  },
+];
+
+const STATE_OWNERS = [`${RUNTIME}/lib/state-files.js`, `${RUNTIME}/slot.js`];
+
 const BOUNDARY_FILES = [
   `${RUNTIME}/statusline.js`,
   `${RUNTIME}/context-monitor.js`,
   `${RUNTIME}/lib/cache-stats.js`,
   `${RUNTIME}/lib/config.js`,
   `${RUNTIME}/lib/modules/account.js`,
+  `${RUNTIME}/lib/modules/slot.js`,
+  `${RUNTIME}/slot.js`,
 ];
 
 const HOOK_BOUNDARY_FILES = [
@@ -145,11 +163,21 @@ module.exports = [
         { devDependencies: false, optionalDependencies: false, peerDependencies: false },
       ],
       'import-x/no-unresolved': ['error', { commonjs: true }],
-      'no-restricted-syntax': ['error', ...SHELL_SYNTAX, ...PROSE_SYNTAX, JSON_PARSE_SYNTAX],
+      'no-restricted-syntax': [
+        'error',
+        ...SHELL_SYNTAX,
+        ...PROSE_SYNTAX,
+        JSON_PARSE_SYNTAX,
+        ...STATE_SYNTAX,
+      ],
     },
   },
   {
     files: BOUNDARY_FILES,
+    rules: { 'no-restricted-syntax': ['error', ...SHELL_SYNTAX, ...PROSE_SYNTAX, ...STATE_SYNTAX] },
+  },
+  {
+    files: STATE_OWNERS,
     rules: { 'no-restricted-syntax': ['error', ...SHELL_SYNTAX, ...PROSE_SYNTAX] },
   },
   {

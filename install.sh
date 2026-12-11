@@ -183,6 +183,11 @@ if (mode === 'manifest') {
     fs.unlinkSync(backup);
     console.log('removed backup ' + backup);
   }
+  const stateDir = path.join(require('os').tmpdir(), 'claude-statusline');
+  if (fs.existsSync(stateDir)) {
+    fs.rmSync(stateDir, { recursive: true, force: true });
+    console.log('removed state ' + stateDir);
+  }
 } else if (mode === 'duplicates') {
   const [listFile, plugin, marketplace] = args;
   let list = [];
@@ -299,7 +304,7 @@ fi
 mkdir -p "$STABLE_DIR"
 run_tool sync "$RUNTIME_SRC" "$STABLE_DIR" "$PLUGIN_JSON"
 
-SAMPLE='{"model":{"display_name":"Opus"},"workspace":{"current_dir":"."},"session_id":"install-smoke","context_window":{"remaining_percentage":62,"total_tokens":1000000}}'
+SAMPLE='{"model":{"display_name":"Opus"},"workspace":{"current_dir":"."},"context_window":{"remaining_percentage":62,"total_tokens":1000000}}'
 OUT="$(printf '%s' "$SAMPLE" | node "$STABLE_DIR/statusline.js" 2>/dev/null || true)"
 [ -n "$OUT" ] || die "smoke test failed: $STABLE_DIR/statusline.js produced no output (settings.json was not modified)"
 say "smoke test: $OUT"
