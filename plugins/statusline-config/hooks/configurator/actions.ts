@@ -254,9 +254,11 @@ async function listKey(
       }
       return true;
     }
-    case 'tab':
-      await save($, stepField(current, at, tabField(defOf(current.modules[at]!.id)), step));
+    case 'tab': {
+      const def = defOf(current.modules[at]!.id);
+      if (fieldsOf(def).length) await save($, stepField(current, at, tabField(def), step));
       return true;
+    }
     case 's':
       await save($, cycleStyle(current));
       return true;
@@ -264,6 +266,7 @@ async function listKey(
       await save($, cycleSeparator(current));
       return true;
     case 'return': {
+      if (!fieldsOf(defOf(current.modules[at]!.id)).length) return true;
       const found = defOf(current.modules[at]!.id).hasAliases ? await readAccount($) : NO_ACCOUNT;
       await update($, account, () => found);
       await update($, detail, () => 0);

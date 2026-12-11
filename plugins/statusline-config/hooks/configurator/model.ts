@@ -122,6 +122,19 @@ export const DEFS: readonly ModuleDef[] = [
     hasIcon: true,
     hasAliases: true,
   },
+  {
+    id: 'slot',
+    label: 'Project slot',
+    description:
+      'Text your project puts in .claude/statusline.json, one segment per entry. Hidden when the project has none.',
+    enabled: false,
+    modes: ['project'],
+    hasStyle: false,
+    hasBasis: false,
+    extras: [],
+    hasIcon: false,
+    hasAliases: false,
+  },
 ];
 
 export const defOf = (id: ModuleId): ModuleDef => DEFS.find((d) => d.id === id)!;

@@ -1,7 +1,8 @@
 export type Style = 'symbol' | 'emoji' | 'text';
 export type Separator = 'auto' | 'space' | 'dot';
 export type Basis = 'used' | 'left';
-export type ModuleId = 'model' | 'dir' | 'branch' | 'context' | 'cache' | 'quota' | 'account';
+export type ModuleId =
+  'model' | 'dir' | 'branch' | 'context' | 'cache' | 'quota' | 'account' | 'slot';
 
 export type StatuslineModule = {
   id: ModuleId;

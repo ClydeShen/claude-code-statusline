@@ -113,15 +113,16 @@ Each module is one segment. Enabled modules are joined by a separator, and a mod
 [Opus - high] ¦ ▸ my-project ¦ ◦ main ¦ [▰▰▰▰▱▱▱▱▱▱] 46% ¦ ◊ 98% Σ95% ¦ ▴ 38% ▾1h12m
 ```
 
-| Module         | Example            | What it tells you                                                                                                  | Data source                                    |
-| -------------- | ------------------ | ------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------- |
-| Model          | `[Opus - high]`    | Active model, plus reasoning effort when the model reports one                                                     | `model`                                        |
-| Directory      | `▸ my-project`     | Current folder; Ctrl+click or Cmd+click opens the git remote, where the terminal supports links                    | `workspace`                                    |
-| Git branch     | `◦ main`           | Checked-out branch; hidden outside a repository                                                                    | local `git`                                    |
-| Context        | `[████░░░░░░] 46%` | Context window used, measured against the auto-compact point                                                       | `context_window`                               |
-| Cache hit rate | `◊ 98% Σ95%`       | Share of input tokens served from the prompt cache: latest turn, then whole session (`Σ`)                          | `context_window.current_usage`, `prompt_cache` |
-| Plan quota     | `▴ 38% ▾1h12m`     | Rolling 5-hour plan limit used, and time until it resets                                                           | `rate_limits`                                  |
-| Account        | `clyde`            | Signed-in Claude account: name, email, alias or profile name, optionally with plan or organization; off by default | `oauthAccount` in `.claude.json`               |
+| Module         | Example            | What it tells you                                                                                                             | Data source                                    |
+| -------------- | ------------------ | ----------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------- |
+| Model          | `[Opus - high]`    | Active model, plus reasoning effort when the model reports one                                                                | `model`                                        |
+| Directory      | `▸ my-project`     | Current folder; Ctrl+click or Cmd+click opens the git remote, where the terminal supports links                               | `workspace`                                    |
+| Git branch     | `◦ main`           | Checked-out branch; hidden outside a repository                                                                               | local `git`                                    |
+| Context        | `[████░░░░░░] 46%` | Context window used, measured against the auto-compact point                                                                  | `context_window`                               |
+| Cache hit rate | `◊ 98% Σ95%`       | Share of input tokens served from the prompt cache: latest turn, then whole session (`Σ`)                                     | `context_window.current_usage`, `prompt_cache` |
+| Plan quota     | `▴ 38% ▾1h12m`     | Rolling 5-hour plan limit used, and time until it resets                                                                      | `rate_limits`                                  |
+| Account        | `clyde`            | Signed-in Claude account: name, email, alias or profile name, optionally with plan or organization; off by default            | `oauthAccount` in `.claude.json`               |
+| Project slot   | `10/100`           | Whatever the current project wants to show; off by default (see [Show your project's own text](#show-your-projects-own-text)) | `.claude/statusline.json` in the project       |
 
 Exact fields, thresholds and fallbacks are in [docs/DESIGN.md](docs/DESIGN.md) sections 3 and 4.
 
@@ -203,6 +204,40 @@ The configurator edits a plain JSON file. You can edit it by hand too; changes a
 ```
 
 Array order is display order. `basis` is `used` or `left`, and severity colors always follow the used share, so they mean the same either way. The full schema, every mode and the migration from older files are in [docs/DESIGN.md](docs/DESIGN.md) section 6.
+
+### Show your project's own text
+
+The Project slot module shows text that the current project writes, such as task progress, the target environment or a build result. Turn it on once in `/statusline-config`, and every project can fill it.
+
+A project fills it with `slot.js`, installed next to the status line:
+
+```bash
+node ~/.claude/statusline/slot.js set tasks "10/100" --color ok
+node ~/.claude/statusline/slot.js set env staging --color warn --link https://ci.example.com
+node ~/.claude/statusline/slot.js clear tasks
+node ~/.claude/statusline/slot.js --help
+```
+
+It writes `.claude/statusline.json` in the project root, one segment per name, in order. The text stays until the project changes or clears it. To update it automatically, call your own script or `slot.js` from hooks in the project's `.claude/settings.local.json` (or `.claude/settings.json` to share them with the team). Leave `statusLine` alone.
+
+```json
+{
+  "hooks": {
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node ~/.claude/statusline/slot.js set tasks \"$(node \"$CLAUDE_PROJECT_DIR/scripts/progress.js\")\""
+          }
+        ]
+      }
+    ]
+  }
+}
+```
+
+Here `scripts/progress.js` stands for any script of yours that prints the text. Colors are `muted`, `ok`, `notice`, `warn` and `error`. The file format is in [docs/DESIGN.md](docs/DESIGN.md) section 4.5.
 
 <details>
 <summary>Environment variables</summary>
@@ -313,7 +348,7 @@ The folder name is an OSC 8 hyperlink to your repo's `origin`. It is clickable, 
 
 ### Does it send any data anywhere?
 
-No. The scripts read the JSON Claude Code passes in, your session transcript when the cache fallback needs it, and local `git`. They make no network requests. The installer downloads the scripts from GitHub once, when you run it.
+No. The scripts read the JSON Claude Code passes in, your session transcript when the cache fallback needs it, local `git` and the project's `.claude/statusline.json`. They make no network requests. Per-session state stays in one temp folder, `claude-statusline`, and files there are deleted after 7 days. The installer downloads the scripts from GitHub once, when you run it.
 
 ---
 

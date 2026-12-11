@@ -41,6 +41,7 @@ const FIXED: Record<string, Record<string, Record<Style, string>>> = {
     },
   },
   branch: { name: { symbol: '◦ main', emoji: '🌿 main', text: 'main' } },
+  slot: { project: { symbol: '10/100', emoji: '10/100', text: '10/100' } },
   cache: {
     both: { symbol: '◊ 98% Σ95%', emoji: '♻️ 98% Σ95%', text: 'cache 98% s95%' },
     turn: { symbol: '◊ 98%', emoji: '♻️ 98%', text: 'cache 98%' },

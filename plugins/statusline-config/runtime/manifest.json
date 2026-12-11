@@ -15,9 +15,12 @@
     "lib/modules/git-branch.js",
     "lib/modules/model.js",
     "lib/modules/quota.js",
+    "lib/modules/slot.js",
     "lib/render.js",
+    "lib/state-files.js",
     "lib/text.js",
     "lib/theme.js",
+    "slot.js",
     "statusline.js"
   ]
 }

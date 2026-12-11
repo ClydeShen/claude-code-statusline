@@ -12,6 +12,14 @@ const COLORS = {
   'sev.critical': '1;38;5;196',
 };
 
+const SLOT_COLORS = {
+  muted: 'fg.muted',
+  ok: 'sev.ok',
+  notice: 'sev.notice',
+  warn: 'sev.warn',
+  error: 'sev.critical',
+};
+
 const STYLES = ['symbol', 'emoji', 'text'];
 
 const GLYPHS = {
@@ -90,6 +98,7 @@ function applyStyle(config, style) {
 
 module.exports = {
   COLORS,
+  SLOT_COLORS,
   STYLES,
   GLYPHS,
   SEPARATORS,

@@ -1,8 +1,7 @@
 'use strict';
 
 const fs = require('fs');
-const os = require('os');
-const path = require('path');
+const { readState, writeState, statePath } = require('./state-files.js');
 
 const BYTES_PER_KIB = 1024;
 const CHUNK = BYTES_PER_KIB * BYTES_PER_KIB;
@@ -35,11 +34,7 @@ function turnHitRate(data) {
   }
 }
 
-function cachePathFor(sessionId) {
-  if (typeof sessionId !== 'string' || !sessionId) return null;
-  if (/[/\\]/.test(sessionId) || sessionId.includes('..')) return null;
-  return path.join(os.tmpdir(), 'claude-cache-stats-' + sessionId + '.json');
-}
+const STATE_KIND = 'cache-stats';
 
 const freshState = (transcriptPath) => ({
   path: transcriptPath,
@@ -48,41 +43,28 @@ const freshState = (transcriptPath) => ({
   lastIds: [],
 });
 
-function readSavedState(cacheFile, transcriptPath) {
-  try {
-    const s = JSON.parse(fs.readFileSync(cacheFile, 'utf8'));
-    if (
-      s &&
-      s.path === transcriptPath &&
-      Number.isFinite(s.offset) &&
-      s.offset >= 0 &&
-      s.sums &&
-      Array.isArray(s.lastIds)
-    ) {
-      return {
-        path: s.path,
-        offset: s.offset,
-        sums: { read: num(s.sums.read), creation: num(s.sums.creation), input: num(s.sums.input) },
-        lastIds: s.lastIds.slice(-MAX_IDS),
-      };
-    }
-  } catch {
-    return null;
+function readSavedState(sessionId, transcriptPath) {
+  const s = readState(STATE_KIND, sessionId);
+  if (
+    s &&
+    s.path === transcriptPath &&
+    Number.isFinite(s.offset) &&
+    s.offset >= 0 &&
+    s.sums &&
+    Array.isArray(s.lastIds)
+  ) {
+    return {
+      path: s.path,
+      offset: s.offset,
+      sums: { read: num(s.sums.read), creation: num(s.sums.creation), input: num(s.sums.input) },
+      lastIds: s.lastIds.slice(-MAX_IDS),
+    };
   }
   return null;
 }
 
-const loadState = (cacheFile, transcriptPath) =>
-  readSavedState(cacheFile, transcriptPath) ?? freshState(transcriptPath);
-
-function saveState(cacheFile, state) {
-  try {
-    fs.writeFileSync(cacheFile, JSON.stringify(state));
-    return true;
-  } catch {
-    return false;
-  }
-}
+const loadState = (sessionId, transcriptPath) =>
+  readSavedState(sessionId, transcriptPath) ?? freshState(transcriptPath);
 
 function readTranscriptLine(buf) {
   try {
@@ -142,14 +124,14 @@ function scan(fd, state, size) {
 function sessionHitRate(data) {
   try {
     const tp = data && data.transcript_path;
-    const cacheFile = cachePathFor(data && data.session_id);
-    if (typeof tp !== 'string' || !tp || !cacheFile) return empty();
+    const sessionId = data && data.session_id;
+    if (typeof tp !== 'string' || !tp || !statePath(STATE_KIND, sessionId)) return empty();
 
     const fd = fs.openSync(tp, 'r');
     let state;
     try {
       const size = fs.fstatSync(fd).size;
-      state = loadState(cacheFile, tp);
+      state = loadState(sessionId, tp);
       if (size < state.offset) {
         state = freshState(tp);
       }
@@ -157,7 +139,7 @@ function sessionHitRate(data) {
     } finally {
       fs.closeSync(fd);
     }
-    saveState(cacheFile, state);
+    writeState(STATE_KIND, sessionId, state);
     return result(state.sums.input, state.sums.creation, state.sums.read);
   } catch {
     return empty();

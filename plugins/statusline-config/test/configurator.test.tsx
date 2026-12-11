@@ -142,6 +142,7 @@ const V2 = {
       icon: false,
       aliases: {},
     },
+    { id: 'slot', enabled: false },
   ],
 };
 
@@ -169,16 +170,32 @@ test('opens as a dialog pane with the §5 layout', async ($, on) => {
   expect(all).toContain(
     'Preview [Opus 5.5 - high] ¦ ▸ claude-code-statusline ¦ ◦ main ¦ [███░░░░░░░] 36% ¦ ◊ 98% Σ95% ¦ ▴ 38% ▾1h12m',
   );
-  expect(rows).toHaveLength(7);
+  expect(rows).toHaveLength(8);
   expect(rows[0]).toMatch(/^› \[x\] Model\s+full\s+\[Opus 5\.5 - high\]$/);
   expect(rows[1]).toMatch(/\[x\] Directory\s+symbol\s+▸ claude-code-statusline$/);
   expect(rows[3]).toMatch(/\[x\] Context\s+bar · symbol\s+\[███░░░░░░░\] 36%$/);
   expect(rows[5]).toMatch(/\[x\] Plan quota\s+5h\+reset · symbol\s+▴ 38% ▾1h12m$/);
   expect(rows[6]).toMatch(/\[ \] Account\s+user · symbol\s+clyde$/);
+  expect(rows[7]).toMatch(/\[ \] Project slot\s+project\s+10\/100$/);
   expect(all).toContain('Active model, with reasoning effort when the model reports one.');
   expect(all).toContain(
     '↑↓ select  space show/hide  ←→ move  tab mode  enter details  s style  d separator  r reset  esc done',
   );
+  await ui.unmount();
+});
+
+test('the project slot has no fields: tab and enter change nothing, space still toggles', async ($, on) => {
+  const w = world(on);
+  await open($);
+  const ui = await $.ui.mount(PANE);
+  await press($, 'up');
+  expect((await rowsOf(ui))[7]).toMatch(/^› \[ \] Project slot/);
+  expect(await press($, 'tab')).toBe(true);
+  expect(await press($, 'return')).toBe(true);
+  expect(w.writes).toHaveLength(0);
+  expect(await rowsOf(ui)).toHaveLength(8);
+  await press($, 'space');
+  expect(mods(w)[7]).toEqual({ id: 'slot', enabled: true });
   await ui.unmount();
 });
 
@@ -190,7 +207,7 @@ test('up/down move the cursor, wrap, and are consumed', async ($, on) => {
   expect((await rowsOf(ui))[1]).toContain('›');
   await press($, 'up');
   await press($, 'up');
-  expect((await rowsOf(ui))[6]).toContain('›');
+  expect((await rowsOf(ui))[7]).toContain('›');
   await press($, 'down');
   expect((await rowsOf(ui))[0]).toContain('›');
   expect(w.writes).toHaveLength(0);
@@ -275,6 +292,7 @@ test('s cycles the global style symbol -> emoji -> text, keeping modes', async (
     'emoji',
     'emoji',
     'emoji',
+    undefined,
   ]);
   expect(c.modules[0]?.mode).toBe('full');
   expect(c.modules[4]?.mode).toBe('turn');
@@ -447,7 +465,7 @@ test('a v2 file is read as is; unknown values fall back, missing ids are appende
   await open($);
   const ui = await $.ui.mount(PANE);
   const rows = await rowsOf(ui);
-  expect(rows).toHaveLength(7);
+  expect(rows).toHaveLength(8);
   expect(rows[0]).toMatch(/^› \[x\] Cache hit rate\s+both · emoji\s+♻️ 98% Σ95%$/);
   expect(rows[1]).toMatch(/\[ \] Model\s+name /);
   expect((await textsOf(ui))[0]).toMatch(/style: symbol · separator: auto$/);
@@ -490,6 +508,7 @@ test('a v1 file is migrated on open and rewritten as v2 on the next save', async
     'dir',
     'branch',
     'account',
+    'slot',
   ]);
   expect(c.modules[0]).toEqual({
     id: 'quota',
@@ -707,7 +726,7 @@ test('an explicit empty modules array stays a real, all-disabled config; links s
   const w = world(on, JSON.stringify({ version: 2, links: false, modules: [] }));
   await open($);
   const ui = await $.ui.mount(PANE);
-  expect(await rowsOf(ui)).toHaveLength(7);
+  expect(await rowsOf(ui)).toHaveLength(8);
   expect((await rowsOf(ui)).every((r) => r.includes('[ ]'))).toBe(true);
   await press($, 'space');
   expect(cfg(w.files).links).toBe(false);

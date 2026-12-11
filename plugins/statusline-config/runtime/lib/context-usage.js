@@ -1,12 +1,11 @@
 'use strict';
 
-const fs = require('fs');
-const os = require('os');
-const path = require('path');
 const { MS_PER_SECOND } = require('./text.js');
+const { writeState } = require('./state-files.js');
 
 const DEFAULT_CONTEXT_TOKENS = 1_000_000;
 const AUTO_COMPACT_BUFFER_PCT = 16.5;
+const BRIDGE_KIND = 'ctx';
 
 function contextUsage(data) {
   const remaining = data.context_window?.remaining_percentage;
@@ -22,22 +21,12 @@ function contextUsage(data) {
 }
 
 function writeBridge(session, usage) {
-  if (!session || /[/\\]|\.\./.test(session)) return false;
-  try {
-    const p = path.join(os.tmpdir(), `claude-ctx-${session}.json`);
-    fs.writeFileSync(
-      p,
-      JSON.stringify({
-        session_id: session,
-        remaining_percentage: usage.remaining,
-        used_pct: Math.round(100 - usage.remaining),
-        timestamp: Math.floor(Date.now() / MS_PER_SECOND),
-      }),
-    );
-    return true;
-  } catch {
-    return false;
-  }
+  return writeState(BRIDGE_KIND, session, {
+    session_id: session,
+    remaining_percentage: usage.remaining,
+    used_pct: Math.round(100 - usage.remaining),
+    timestamp: Math.floor(Date.now() / MS_PER_SECOND),
+  });
 }
 
-module.exports = { contextUsage, writeBridge };
+module.exports = { contextUsage, writeBridge, BRIDGE_KIND };

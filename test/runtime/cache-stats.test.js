@@ -8,6 +8,7 @@ const {
   turnHitRate,
   sessionHitRate,
 } = require('../../plugins/statusline-config/runtime/lib/cache-stats.js');
+const { statePath } = require('../../plugins/statusline-config/runtime/lib/state-files.js');
 
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'cs-test-'));
 let n = 0;
@@ -43,12 +44,10 @@ function line(id, u, extra) {
   );
 }
 function cleanup(sid) {
-  fs.rmSync(path.join(os.tmpdir(), 'claude-cache-stats-' + sid + '.json'), { force: true });
+  fs.rmSync(statePath('cache-stats', sid), { force: true });
 }
 function cacheOf(sid) {
-  return JSON.parse(
-    fs.readFileSync(path.join(os.tmpdir(), 'claude-cache-stats-' + sid + '.json'), 'utf8'),
-  );
+  return JSON.parse(fs.readFileSync(statePath('cache-stats', sid), 'utf8'));
 }
 
 test.after(() => fs.rmSync(dir, { recursive: true, force: true }));

@@ -28,6 +28,7 @@ const DEFAULT_CONFIG = {
       icon: false,
       aliases: {},
     },
+    { id: 'slot', enabled: false },
   ],
 };
 

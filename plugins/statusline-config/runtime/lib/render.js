@@ -11,6 +11,7 @@ const MODULES = {
   cache: require('./modules/cache.js'),
   quota: require('./modules/quota.js'),
   account: require('./modules/account.js'),
+  slot: require('./modules/slot.js'),
 };
 
 function segmentOrNull(moduleConfig, data, ctx) {
@@ -28,12 +29,17 @@ function render(data, config, opts = {}) {
   const usage = contextUsage(data);
   if (usage) writeBridge(data.session_id || '', usage);
 
+  const cwd = data.workspace?.current_dir || data.cwd || process.cwd();
+  const separator = paint('fg.muted', SEPARATORS[config.separator][config.style]);
   const ctx = {
     paint,
     env,
     links: config.links,
+    style: config.style,
+    separator,
     now: opts.now ?? Date.now(),
-    cwd: data.workspace?.current_dir || data.cwd || process.cwd(),
+    cwd,
+    projectDir: data.workspace?.project_dir || cwd,
     contextUsage: usage,
   };
 
@@ -43,7 +49,7 @@ function render(data, config, opts = {}) {
     const segment = segmentOrNull(m, data, ctx);
     if (segment) parts.push(segment);
   }
-  return parts.join(paint('fg.muted', SEPARATORS[config.separator][config.style]));
+  return parts.join(separator);
 }
 
 module.exports = { render, MODULES };
