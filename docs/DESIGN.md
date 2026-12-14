@@ -329,6 +329,7 @@ is (§6), so a change made between replies appears after the next one.
    [x] Cache hit rate  both · symbol     ◊ 98% Σ95%
    [x] Plan quota      5h+reset · symbol ▴ 38% ▾1h12m
    [ ] Account         user · symbol     clyde
+   [ ] Project slot    empty             press enter to see how
  ──────────────────────────────────────────────────────────────────────────────
  Your plan's rolling 5-hour limit (and optionally the weekly one), used or ...
  ↑↓ select  space show/hide  ←→ move  tab mode  enter details  s style  d separator  r reset  esc done
@@ -336,9 +337,11 @@ is (§6), so a change made between replies appears after the next one.
 ```
 
 - **Preview**: the §4.1 examples of the enabled modules, in order, joined by the
-  current `sep`. Updates on every key.
+  current `sep`. Updates on every key. Project slot shows this project's own
+  text instead of an example, and nothing when there is none, as on the line.
 - **Option column**: `mode · style`; a module with one mode shows only the
-  style; `model` shows only the mode.
+  style; `model` shows only the mode. Project slot shows its number of entries,
+  `empty` or `invalid file`.
 - **Cursor**: `›` in the theme's `suggestion` color (the color Claude Code's
   own menus mark their selection with, so it follows a light or dark theme), and
   the whole row bold in the theme's text color, in the list and the detail view.
@@ -360,7 +363,7 @@ is (§6), so a change made between replies appears after the next one.
 | space           | Show or hide the selected module                                                        | none                        |
 | ← / →           | Move the module one place earlier / later; cursor follows                               | No-op at the ends           |
 | tab / shift+tab | Next / previous **mode** of the selected module (style for single-mode modules)         | Wraps; no-op without fields |
-| enter           | Open the selected module's detail view                                                  | No-op without fields        |
+| enter           | Open the selected module's detail view                                                  | none                        |
 | s               | Cycle the global style symbol → emoji → text: sets every module's style; modes are kept | Wraps                       |
 | d               | Cycle the separator auto → space → dot                                                  | Wraps                       |
 | r               | Arm reset; a second `r` within 3 s restores defaults; any other key disarms             | none                        |
@@ -391,6 +394,14 @@ Space, `s`, `d` and `r` do nothing in the detail view.
   Bar "Characters the progress bar is drawn with."
 - Every change saves at once; esc returns to the list with the cursor on the
   same module.
+
+Project slot has no fields, so its detail view is read-only: the preview, each
+entry's name and text, and how to set text (the `slot.js` command with its
+installed path, or asking Claude). Without entries it says "This project has no
+text to show yet."; a file the runtime cannot use is reported as not valid. The
+file is read when the configurator opens and again on enter. Text is not edited
+here, because the project owns it (§4.5) and a hook would overwrite the edit.
+Only esc acts in this view.
 
 Account adds an **Alias** row after its fields. Enter edits it in place: the
 row itself becomes a text field, so the configurator stays two levels deep
@@ -452,6 +463,7 @@ enforced by tests in `plugins/statusline-config/test/`, not by this text.
 | `config-dir.ts`           | Finds Claude Code's config dir; shared by the configurator and the installer, so it sits at the root of `hooks/`                                                                                                                 |                                                                               |
 | `configurator/model.ts`   | Config model and the module catalog of §4; mirrors `runtime/lib/config.js` and `runtime/lib/catalog.js`                                                                                                                          | `normalize()`: config text to a valid `Config`                                |
 | `configurator/samples.ts` | Sample text for previews, the example column and bars                                                                                                                                                                            |                                                                               |
+| `configurator/slots.ts`   | The project's own slot text for the Project slot row, preview and detail view; mirrors `runtime/lib/modules/slot.js`                                                                                                             | `slotsOf()`: slot file text to entries                                        |
 | `configurator/actions.ts` | State atoms and key handling: a key is at most one pure model edit plus a save                                                                                                                                                   |                                                                               |
 | `configurator/view.tsx`   | Draws the list and detail views from state                                                                                                                                                                                       |                                                                               |
 | `installer/install.ts`    | Installs `runtime/` into `<config dir>/statusline/` and points `settings.json` at it                                                                                                                                             | `readManifest()`: `runtime/manifest.json`; `parseSettings()`: `settings.json` |

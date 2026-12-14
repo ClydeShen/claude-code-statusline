@@ -101,6 +101,7 @@ const BOUNDARY_FILES = [
 
 const HOOK_BOUNDARY_FILES = [
   'plugins/statusline-config/hooks/configurator/model.ts',
+  'plugins/statusline-config/hooks/configurator/slots.ts',
   'plugins/statusline-config/hooks/installer/install.ts',
 ];
 

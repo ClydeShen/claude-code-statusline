@@ -15,6 +15,10 @@ const SHAPES: Record<string, { tag: string; shape: string }> = {
     shape:
       '{"display":"string","email":"string","id":"string","name":"string","org":"string","plan":"string"}',
   },
+  slots: {
+    tag: 'slots-1',
+    shape: '{"entries":[],"isInvalid":"boolean","writer":"string"}',
+  },
 };
 
 function shapeOf(value: unknown): unknown {

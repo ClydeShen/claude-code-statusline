@@ -19,6 +19,8 @@ const PANE = {
   },
 } as const;
 
+const PROJECT = '/work/app';
+const SLOT_FILE = `${PROJECT}/.claude/statusline.json`;
 const CFG = '/cfg/statusline-config.json';
 const norm = (p: string) => p.replace(/\\/g, '/').replace(/^(?:.*\/)?[A-Za-z]:(?=\/)/, '');
 
@@ -77,6 +79,7 @@ function world(
     files.delete(norm(e.path));
     return { value: undefined };
   });
+  on('session.root', () => ({ value: PROJECT }));
   on('process.run', () => ({ value: node }) as never);
   on('fs.write', (_, e) => {
     files.set(norm(e.path), e.text);
@@ -176,7 +179,7 @@ test('opens as a dialog pane with the §5 layout', async ($, on) => {
   expect(rows[3]).toMatch(/\[x\] Context\s+bar · symbol\s+\[███░░░░░░░\] 36%$/);
   expect(rows[5]).toMatch(/\[x\] Plan quota\s+5h\+reset · symbol\s+▴ 38% ▾1h12m$/);
   expect(rows[6]).toMatch(/\[ \] Account\s+user · symbol\s+clyde$/);
-  expect(rows[7]).toMatch(/\[ \] Project slot\s+project\s+10\/100$/);
+  expect(rows[7]).toMatch(/\[ \] Project slot\s+empty\s+press enter to see how$/);
   expect(all).toContain('Active model, with reasoning effort when the model reports one.');
   expect(all).toContain(
     '↑↓ select  space show/hide  ←→ move  tab mode  enter details  s style  d separator  r reset  esc done',
@@ -184,18 +187,82 @@ test('opens as a dialog pane with the §5 layout', async ($, on) => {
   await ui.unmount();
 });
 
-test('the project slot has no fields: tab and enter change nothing, space still toggles', async ($, on) => {
+const slotFile = (slots: unknown) => JSON.stringify({ version: 1, slots });
+const allOn = JSON.stringify({ ...V2, modules: V2.modules.map((m) => ({ ...m, enabled: true })) });
+
+test('the project slot row and the preview show the text this project has', async ($, on) => {
+  const w = world(on, allOn);
+  w.files.set(
+    SLOT_FILE,
+    slotFile({ message: { text: '27/100', color: 'ok' }, env: { text: ' stag\ning ' }, bad: 1 }),
+  );
+  await open($);
+  const ui = await $.ui.mount(PANE);
+  expect((await rowsOf(ui))[7]).toMatch(/\[x\] Project slot\s+2 entries\s+27\/100 ¦ stag ing$/);
+  const preview = (await textsOf(ui)).find((t) => t.startsWith('Preview'));
+  expect(preview?.endsWith('clyde ¦ 27/100 ¦ stag ing')).toBe(true);
+  await ui.unmount();
+});
+
+test('an enabled project slot without text adds nothing to the preview', async ($, on) => {
+  world(on, allOn);
+  await open($);
+  const ui = await $.ui.mount(PANE);
+  const preview = (await textsOf(ui)).find((t) => t.startsWith('Preview'));
+  expect(preview?.endsWith('¦ clyde')).toBe(true);
+  await ui.unmount();
+});
+
+test('enter on an empty project slot explains how to fill it; no key there saves', async ($, on) => {
   const w = world(on);
   await open($);
   const ui = await $.ui.mount(PANE);
   await press($, 'up');
-  expect((await rowsOf(ui))[7]).toMatch(/^› \[ \] Project slot/);
   expect(await press($, 'tab')).toBe(true);
   expect(await press($, 'return')).toBe(true);
+  const all = await textsOf(ui);
+  expect(all).toContain('Status line › Project slot');
+  expect(all).toContain('This project has no text to show yet.');
+  expect(all).toContain('  node "/cfg/statusline/slot.js" set message "10/100"');
+  for (const key of ['up', 'down', 'left', 'right', 'tab', 'return', 'space', 's', 'd', 'r']) {
+    expect(await press($, key)).toBe(true);
+  }
+  expect(await textsOf(ui)).toContain('Status line › Project slot');
   expect(w.writes).toHaveLength(0);
-  expect(await rowsOf(ui)).toHaveLength(8);
+  await press($, 'escape');
+  expect((await rowsOf(ui))[7]).toMatch(/^› \[ \] Project slot/);
   await press($, 'space');
   expect(mods(w)[7]).toEqual({ id: 'slot', enabled: true });
+  await ui.unmount();
+});
+
+test('the project slot file is read again on enter, and each entry is listed by name', async ($, on) => {
+  const w = world(on);
+  await open($);
+  const ui = await $.ui.mount(PANE);
+  await press($, 'up');
+  w.files.set(SLOT_FILE, slotFile({ message: { text: '27/100' }, env: { text: 'x'.repeat(50) } }));
+  await press($, 'return');
+  const all = await textsOf(ui);
+  expect(all).toContain('  message  27/100');
+  expect(all).toContain(`  env      ${'x'.repeat(39)}…`);
+  await ui.unmount();
+});
+
+test('a project slot file that cannot be used is reported, not called empty', async ($, on) => {
+  const w = world(on);
+  await open($);
+  const ui = await $.ui.mount(PANE);
+  await press($, 'up');
+  for (const text of ['{', 'null', '{"slots":[]}']) {
+    w.files.set(SLOT_FILE, text);
+    await press($, 'return');
+    expect(await textsOf(ui)).toContain(
+      '.claude/statusline.json is not a valid slot file: fix or delete it',
+    );
+    await press($, 'escape');
+    expect((await rowsOf(ui))[7]).toMatch(/Project slot\s+invalid file/);
+  }
   await ui.unmount();
 });
 
