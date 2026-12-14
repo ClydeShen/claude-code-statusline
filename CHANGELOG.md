@@ -7,6 +7,17 @@ versions are tagged.
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-12-14
+
+### Added
+
+- Project slot module (off by default): shows the entries of the project's `.claude/statusline.json`, one segment each. `slot.js` (`set`, `clear`, `list`) writes the file and is safe to run from hooks.
+- The plugin ships a `statusline` skill, so Claude can configure the status line and the project slot.
+
+### Fixed
+
+- Per-session state files no longer pile up in the temp folder. They go into one `claude-statusline` folder, pruned at most once a day to files from the last 7 days and at most 500 files; uninstall removes it. Files that older versions left in the temp folder are not removed.
+
 ## [1.1.2] - 2026-12-05
 
 ### Changed
