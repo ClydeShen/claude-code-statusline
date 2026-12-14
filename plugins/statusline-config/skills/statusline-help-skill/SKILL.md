@@ -7,14 +7,16 @@ description: Help for the status line from the claude-code-statusline project. E
 
 Claude Code runs the status line script. Claude Code decides when the line refreshes. A change shows after the next refresh, usually after the next reply. You do not need a restart or a refresh command.
 
-## If the person gives no task
+## How to help
 
-Do not change or examine anything. Tell the person, in their language:
+The person tells you what they want, or asks how to do it. Make the change for them. Do not answer only with steps.
 
-- `/statusline-config` opens the settings screen, where they change the status line themselves.
-- They can ask Claude to change it. Give two or three examples, such as "show the build status in the status line" or "hide the cache module".
+1. If the person gives no task, ask in one sentence what they want on the status line. Give two examples, such as "hide the cache module" or "show the build status". Do not change anything yet.
+2. If the request is clear, make the change. "How do I hide the cache module?" is a clear request. If two results are possible, ask one question first.
+3. Make sure that the output shows the change (step 3 of "Change the modules").
+4. Tell the person what you changed, and that it shows after the next reply.
 
-Then ask what they want to do.
+If the person asks only for information, such as what a symbol means, answer and change nothing. Commands in "Install, update, repair, remove" are for the person to run.
 
 ## Files
 
