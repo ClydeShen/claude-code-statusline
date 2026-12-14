@@ -5,6 +5,7 @@ import { readView } from './actions';
 import { aliasOf, defOf, fieldsOf } from './model';
 import type { Field } from './model';
 import { barOf, exampleOf, optionOf, separatorOf } from './samples';
+import { slotOption, slotText } from './slots';
 
 const HELP =
   '↑↓ select  space show/hide  ←→ move  tab mode  enter details  s style  d separator  r reset  esc done';
@@ -32,6 +33,7 @@ const STYLE_UNUSED_HELP = 'Used only when Icon is on.';
 const NO_ALIAS_HELP = "No alias yet: showing the email's name part.";
 const SELECTED = 'suggestion';
 const ALIAS_ROW_HELP = '↑↓ field  enter edit  esc back';
+const SLOT_EMPTY_EXAMPLE = 'press enter to see how';
 const EDIT_HELP = 'enter save · esc cancel';
 const ACCOUNT_MODE_HELP =
   "Which name to show: the email's name part, the full email, your alias or the profile name.";
@@ -59,7 +61,7 @@ type Render = Parameters<EngineInterface['ui']['resolve']>[0];
 
 export async function drawPane($: EngineInterface, e: Render, bodyColumns: number) {
   const { Box, Text, Input } = $.ui.resolve(e);
-  const { config, at, field, status, install, account, editing, draft } = await readView($);
+  const { config, at, field, status, install, account, slots, editing, draft } = await readView($);
   const rule = '─'.repeat(Math.max(20, Math.min(bodyColumns - 2, 78)));
   const module = config.modules[at]!;
   const def = defOf(module.id);
@@ -90,6 +92,44 @@ export async function drawPane($: EngineInterface, e: Render, bodyColumns: numbe
         return <Text> </Text>;
     }
   };
+
+  const ownText = slotText(slots, separatorOf(config));
+
+  if (field >= 0 && module.id === 'slot') {
+    const nameWidth = Math.max(...slots.entries.map((entry) => entry.name.length), 0) + 2;
+    return (
+      <Box flexDirection="column">
+        <Text bold>Status line › {def.label}</Text>
+        {ownText && (
+          <Text>
+            <Text dimColor>Preview </Text>
+            {ownText}
+          </Text>
+        )}
+        <Text dimColor>{rule}</Text>
+        {slots.entries.map((entry) => (
+          <Text>
+            {'  '}
+            {entry.name.padEnd(nameWidth)}
+            {entry.text}
+          </Text>
+        ))}
+        {slots.isInvalid && (
+          <Text color="yellow">
+            .claude/statusline.json is not a valid slot file: fix or delete it
+          </Text>
+        )}
+        {!slots.entries.length && !slots.isInvalid && (
+          <Text>This project has no text to show yet.</Text>
+        )}
+        <Text dimColor>{rule}</Text>
+        <Text>To set text, run in the project root:</Text>
+        <Text>{`  node "${slots.writer}" set message "10/100"`}</Text>
+        <Text>{'Or ask Claude: "show the build status in the status line"'}</Text>
+        <Text dimColor>esc back</Text>
+      </Box>
+    );
+  }
 
   if (field >= 0) {
     const current = fieldsOf(def)[field]!;
@@ -175,7 +215,8 @@ export async function drawPane($: EngineInterface, e: Render, bodyColumns: numbe
   const tag = `style: ${config.style} · separator: ${config.separator}`;
   const preview = config.modules
     .filter((m) => m.enabled)
-    .map((m) => exampleOf(m))
+    .map((m) => (m.id === 'slot' ? ownText : exampleOf(m)))
+    .filter(Boolean)
     .join(separatorOf(config));
   return (
     <Box flexDirection="column">
@@ -191,10 +232,11 @@ export async function drawPane($: EngineInterface, e: Render, bodyColumns: numbe
       {healthText(install) && <Text color="yellow">{healthText(install)}</Text>}
       <Text dimColor>{rule}</Text>
       {config.modules.map((m, i) => (
-        <Text bold={i === at} dimColor={!m.enabled && i !== at}>
+        <Text bold={i === at} dimColor={!m.enabled && i !== at} wrap="truncate-end">
           {i === at ? <Text color={SELECTED}>› </Text> : '  '}
-          {m.enabled ? '[x]' : '[ ]'} {defOf(m.id).label.padEnd(15)} {optionOf(m).padEnd(22)}
-          <Text dimColor>{exampleOf(m)}</Text>
+          {m.enabled ? '[x]' : '[ ]'} {defOf(m.id).label.padEnd(15)}{' '}
+          {(m.id === 'slot' ? slotOption(slots) : optionOf(m)).padEnd(22)}
+          <Text dimColor>{m.id === 'slot' ? ownText || SLOT_EMPTY_EXAMPLE : exampleOf(m)}</Text>
         </Text>
       ))}
       <Text dimColor>{rule}</Text>

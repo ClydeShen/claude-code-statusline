@@ -22,6 +22,7 @@ import {
   tabField,
   toggle,
 } from './model';
+import { NO_SLOTS, slotsOf } from './slots';
 
 const config = atom({ plugin: 'statusline-config', key: 'config' } as const, defaultConfig(), {
   shape: 'config-2',
@@ -44,6 +45,9 @@ const editing = atom({ plugin: 'statusline-config', key: 'editing' } as const, f
 const account = atom({ plugin: 'statusline-config', key: 'account' } as const, NO_ACCOUNT, {
   shape: 'account-2',
 });
+const slots = atom({ plugin: 'statusline-config', key: 'slots' } as const, NO_SLOTS, {
+  shape: 'slots-1',
+});
 const draft = atom({ plugin: 'statusline-config', key: 'draft' } as const, '');
 
 export const atoms = {
@@ -54,6 +58,7 @@ export const atoms = {
   armedAt,
   install,
   account,
+  slots,
   editing,
   draft,
 };
@@ -83,9 +88,18 @@ export async function load($: EngineInterface): Promise<void> {
   await update($, cursor, () => 0);
   await update($, detail, () => -1);
   await update($, account, () => NO_ACCOUNT);
+  await loadSlots($);
   await update($, editing, () => false);
   await say($, { kind: 'idle' });
   await update($, install, () => state);
+}
+
+async function loadSlots($: EngineInterface): Promise<void> {
+  const root = await $.session.root().catch(() => undefined);
+  const file = root && `${root.replace(/\\/g, '/')}/.claude/statusline.json`;
+  const text = file ? await $.fs.read(file).catch(() => undefined) : undefined;
+  const found = slotsOf(text, `${(await configDir($)) ?? '~/.claude'}/statusline/slot.js`);
+  await update($, slots, () => found);
 }
 
 async function readAccount($: EngineInterface): Promise<Account> {
@@ -115,6 +129,7 @@ export async function readView($: EngineInterface) {
     status: await read($, status),
     install: await read($, install),
     account: await read($, account),
+    slots: await read($, slots),
     editing: await read($, editing),
     draft: await read($, draft),
   };
@@ -176,6 +191,10 @@ async function detailKey(
   if (await read($, editing)) {
     if (e.key !== 'escape') return false;
     await update($, editing, () => false);
+    return true;
+  }
+  if (!fields.length) {
+    if (e.key === 'escape') await update($, detail, () => -1);
     return true;
   }
   const onAlias = fields[field] === 'alias';
@@ -266,8 +285,9 @@ async function listKey(
       await save($, cycleSeparator(current));
       return true;
     case 'return': {
-      if (!fieldsOf(defOf(current.modules[at]!.id)).length) return true;
-      const found = defOf(current.modules[at]!.id).hasAliases ? await readAccount($) : NO_ACCOUNT;
+      const { id } = current.modules[at]!;
+      if (id === 'slot') await loadSlots($);
+      const found = defOf(id).hasAliases ? await readAccount($) : NO_ACCOUNT;
       await update($, account, () => found);
       await update($, detail, () => 0);
       return true;

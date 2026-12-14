@@ -112,6 +112,7 @@ export function exampleOf(m: StatuslineModule, live?: LiveAccount): string {
 
 export function optionOf(m: StatuslineModule): string {
   const def = defOf(m.id);
+  if (m.id === 'slot') return '1 entry';
   if (!def.hasStyle) return m.mode;
   return def.modes.length === 1 ? m.style : `${m.mode} · ${m.style}`;
 }

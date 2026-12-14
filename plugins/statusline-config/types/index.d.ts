@@ -23,6 +23,12 @@ export type Config = {
   modules: StatuslineModule[];
 };
 
+export type ProjectSlots = {
+  entries: { name: string; text: string }[];
+  isInvalid: boolean;
+  writer: string;
+};
+
 export type Health =
   | {
       kind:
@@ -58,6 +64,7 @@ declare module 'claude-code' {
         plan: string;
         org: string;
       }>;
+      slots: Shaped<ProjectSlots>;
       editing: boolean;
       draft: string;
     };

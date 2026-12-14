@@ -207,7 +207,7 @@ Array order is display order. `basis` is `used` or `left`, and severity colors a
 
 ### Show your project's own text
 
-The Project slot module shows text that the current project writes, such as task progress, the target environment or a build result. Turn it on once in `/statusline-config`, and every project can fill it.
+The Project slot module shows text that the current project writes, such as task progress, the target environment or a build result. Turn it on once in `/statusline-config`, and every project can fill it. Press enter on its row there to see the current project's entries and the command that sets them.
 
 A project fills it with `slot.js`, installed next to the status line:
 
