@@ -13,6 +13,7 @@ versions are tagged.
 
 - The configurator's Project slot row and preview show the current project's own text instead of a fixed `10/100`, and the row shows the number of entries, `empty` or `invalid file`.
 - Enter on the Project slot row opens a read-only view with the project's entries and how to set them; before, it did nothing.
+- The plugin's skill is now `/statusline-config:statusline-help-skill` (was `/statusline-config:statusline`), so it is not mistaken for the `/statusline-config` settings screen. Run without a task, it explains what you can do.
 
 ## [1.2.0] - 2026-12-14
 
