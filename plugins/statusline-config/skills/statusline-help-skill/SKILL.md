@@ -1,11 +1,20 @@
 ---
-name: statusline
-description: Status line from the claude-code-statusline project. Use to show, hide, move or restyle its modules, to show text from a project in it (progress, environment, build result), to examine its output, or to install, update, repair or remove it.
+name: statusline-help-skill
+description: Help for the status line from the claude-code-statusline project. Explains it, and lets Claude change it. Use to show, hide, move or restyle its modules, to show text from a project in it (progress, environment, build result), to examine its output, or to install, update, repair or remove it.
 ---
 
 # Status line
 
 Claude Code runs the status line script. Claude Code decides when the line refreshes. A change shows after the next refresh, usually after the next reply. You do not need a restart or a refresh command.
+
+## If the person gives no task
+
+Do not change or examine anything. Tell the person, in their language:
+
+- `/statusline-config` opens the settings screen, where they change the status line themselves.
+- They can ask Claude to change it. Give two or three examples, such as "show the build status in the status line" or "hide the cache module".
+
+Then ask what they want to do.
 
 ## Files
 

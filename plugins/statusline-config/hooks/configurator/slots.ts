@@ -35,7 +35,7 @@ export function slotsOf(file: string | undefined, writer: string): ProjectSlots 
   const invalid = { entries: [], isInvalid: true, writer };
   if (file.length > MAX_CHARS) return invalid;
   try {
-    const { slots } = JSON.parse(file.replace(/^﻿/, '')) as { slots?: unknown };
+    const { slots } = JSON.parse(file.replace(/^\ufeff/, '')) as { slots?: unknown };
     if (!slots || typeof slots !== 'object' || Array.isArray(slots)) return invalid;
     const entries = Object.entries(slots)
       .map(([name, entry]) => ({ name, text: textOf(entry) }))
