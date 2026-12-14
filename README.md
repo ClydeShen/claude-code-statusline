@@ -212,13 +212,13 @@ The Project slot module shows text that the current project writes, such as task
 A project fills it with `slot.js`, installed next to the status line:
 
 ```bash
-node ~/.claude/statusline/slot.js set tasks "10/100" --color ok
+node ~/.claude/statusline/slot.js set message "10/100" --color ok
 node ~/.claude/statusline/slot.js set env staging --color warn --link https://ci.example.com
-node ~/.claude/statusline/slot.js clear tasks
+node ~/.claude/statusline/slot.js clear message
 node ~/.claude/statusline/slot.js --help
 ```
 
-It writes `.claude/statusline.json` in the project root, one segment per name, in order. The text stays until the project changes or clears it. To update it automatically, call your own script or `slot.js` from hooks in the project's `.claude/settings.local.json` (or `.claude/settings.json` to share them with the team). Leave `statusLine` alone.
+It writes `.claude/statusline.json` in the project root, one segment per name, in order. The name (`message` and `env` here) is any name you choose; it identifies the entry and is not shown. The text stays until the project changes or clears it. To update it automatically, call your own script or `slot.js` from hooks in the project's `.claude/settings.local.json` (or `.claude/settings.json` to share them with the team). Leave `statusLine` alone.
 
 ```json
 {
@@ -228,7 +228,7 @@ It writes `.claude/statusline.json` in the project root, one segment per name, i
         "hooks": [
           {
             "type": "command",
-            "command": "node ~/.claude/statusline/slot.js set tasks \"$(node \"$CLAUDE_PROJECT_DIR/scripts/progress.js\")\""
+            "command": "node ~/.claude/statusline/slot.js set message \"$(node \"$CLAUDE_PROJECT_DIR/scripts/progress.js\")\""
           }
         ]
       }
@@ -237,7 +237,9 @@ It writes `.claude/statusline.json` in the project root, one segment per name, i
 }
 ```
 
-Here `scripts/progress.js` stands for any script of yours that prints the text. Colors are `muted`, `ok`, `notice`, `warn` and `error`. The file format is in [docs/DESIGN.md](docs/DESIGN.md) section 4.5.
+Here `scripts/progress.js` stands for any script of yours that prints the text. `Stop` runs after the reply, so the new text can show up one refresh later; use `UserPromptSubmit` to write it before the reply. Colors are `muted`, `ok`, `notice`, `warn` and `error`. The file format is in [docs/DESIGN.md](docs/DESIGN.md) section 4.5.
+
+If the text changes often, add `.claude/statusline.json` to the project's `.gitignore`. Commit the file only when its text is fixed and meant for the whole team.
 
 <details>
 <summary>Environment variables</summary>
@@ -329,6 +331,22 @@ No. It uses only Node.js built-ins and has no `npm install` step. It does need N
 ### Why is the quota segment missing?
 
 Claude Code only sends rate-limit data on Pro, Max and Ultra plans. With API-key billing there is nothing to show, so the module hides itself. Right after a window resets it can show `--` until the next response.
+
+### Why does my project's text not update right away?
+
+Claude Code decides when the status line runs, usually after a reply. Writing `.claude/statusline.json`, by hand or from a timer, does not trigger a run, so new text waits for the next one. This tool does not turn on Claude Code's timed refresh.
+
+### Are slot names like `message` fixed?
+
+No. Choose any name that starts with a letter and uses letters, digits, dots, dashes or underscores. The name is not shown. Setting the same name again replaces that entry, and a new name adds a segment.
+
+### Can I add my own fields to `.claude/statusline.json`?
+
+You can, but the status line ignores every field except `text`, `color` and `link`, and `slot.js set` replaces the whole entry, so extra fields in it are lost. Keep other data in a file of your own.
+
+### Can I use the project slot to resume a long task?
+
+No, use it only to show progress. Keep the state of each step in the task's own file, resume from that file, and write a short summary such as `27/100` to the slot.
 
 ### Why does /statusline-config say two copies are loaded?
 

@@ -283,7 +283,7 @@ is `workspace.project_dir`, the same folder hooks see as
 {
   "version": 1,
   "slots": {
-    "tasks": { "text": "10/100", "color": "ok" },
+    "message": { "text": "10/100", "color": "ok" },
     "env": { "text": "staging", "color": "warn", "link": "https://ci.example.com" }
   }
 }
