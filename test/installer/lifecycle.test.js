@@ -8,6 +8,7 @@ const cp = require('child_process');
 
 const ROOT = path.join(__dirname, '..', '..');
 const CANONICAL = 'statusline-config@claude-code-statusline';
+const PWSH_OWN_DIR = '.dotnet';
 
 function available(cmd, args) {
   try {
@@ -183,7 +184,8 @@ for (const sh of shells) {
       fs.mkdirSync(tmp);
       const env = { ...noPlugin(sb), TMPDIR: tmp, TEMP: tmp, TMP: tmp };
       assert.strictEqual(sh.run(env, []).status, 0);
-      assert.deepStrictEqual(fs.readdirSync(tmp), [], 'the smoke test writes no state');
+      const left = fs.readdirSync(tmp).filter((name) => name !== PWSH_OWN_DIR);
+      assert.deepStrictEqual(left, [], 'the smoke test writes no state');
       const state = path.join(tmp, 'claude-statusline');
       fs.mkdirSync(state);
       fs.writeFileSync(path.join(state, 'ctx-s1.json'), '{}');
