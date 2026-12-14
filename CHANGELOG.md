@@ -7,6 +7,13 @@ versions are tagged.
 
 ## [Unreleased]
 
+## [1.2.1] - 2026-12-14
+
+### Changed
+
+- The configurator's Project slot row and preview show the current project's own text instead of a fixed `10/100`, and the row shows the number of entries, `empty` or `invalid file`.
+- Enter on the Project slot row opens a read-only view with the project's entries and how to set them; before, it did nothing.
+
 ## [1.2.0] - 2026-12-14
 
 ### Added
